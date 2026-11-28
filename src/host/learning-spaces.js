@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateLearningName } from '../learning-name.js';
 import { isDshProjectFile, LEARNING_README } from './learning-scaffold.js';
-import { ensureDirectory, fail, filesystemError, hash, relativePath, textAt } from './files.js';
+import { bytesAt, ensureDirectory, fail, filesystemError, hash, relativePath, textAt } from './files.js';
 
 const SKILL = fileURLToPath(new URL('../../skills/stg-mentor/', import.meta.url));
 const PROFILE = '我的学习/00-学习档案.md';
@@ -53,8 +53,8 @@ async function resourcesAt(skill) {
   const resources = [];
   for (const [file, expected] of Object.entries(manifest.files)) {
     relativePath(file, { internal: true });
-    const source = await textAt(root, file, { internal: true });
-    if (source.version !== expected) fail('INVALID_SCAFFOLD', 500, '内置学习框架指纹不符，未创建学习文件夹。');
+    const source = await bytesAt(root, file, { internal: true });
+    if (hash(source.bytes) !== expected) fail('INVALID_SCAFFOLD', 500, '内置学习框架指纹不符，未创建学习文件夹。');
     resources.push({ file, bytes: source.bytes });
   }
   if (!manifest.files['AGENTS.md'] || !manifest.files['协议/00_导师协议.md'] || !manifest.files['模板/学习档案模板.md']) fail('INVALID_SCAFFOLD', 500, '内置框架缺少入口、协议或学习档案模板。');

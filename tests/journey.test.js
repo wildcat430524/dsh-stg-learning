@@ -119,7 +119,7 @@ test('bundled teaching Skill keeps clarification, per-round guides and evidence-
   const root = new URL('../skills/stg-mentor/', import.meta.url);
   const pkg = JSON.parse(await fs.readFile(new URL('package.json', root), 'utf8'));
   const entry = await fs.readFile(new URL('SKILL.md', root), 'utf8');
-  assert.equal(pkg.version, '1.3.0');
+  assert.equal(pkg.version, '1.3.1');
   assert.match(entry, /内置的 grill-me 式需求澄清/);
   assert.match(entry, /第N轮_教学引导/);
   assert.match(entry, /正式评估前仍须重读所存答案/);

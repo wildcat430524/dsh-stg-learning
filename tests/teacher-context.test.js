@@ -15,3 +15,9 @@ test('adding a quote leaves room for a natural follow-up without homework instru
   assert.match(draft, /> 第一行\n> 第二行/); assert.match(draft, /我的问题：$/);
   assert.doesNotMatch(draft, /三维|掌握|全轮|重新读取回答文件/);
 });
+test('persona encodes crisp output separation and single-slip three-part fix without bloating context', () => {
+  assert.match(STG_PERSONA, /零寒暄/);
+  assert.match(STG_PERSONA, /完整细节留文档/);
+  assert.match(STG_PERSONA, /原答→错因→改法/);
+  assert.ok(STG_PERSONA.length < 1300, `STG_PERSONA grew too large: ${STG_PERSONA.length}`);
+});

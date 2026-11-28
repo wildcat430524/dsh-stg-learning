@@ -81,6 +81,7 @@ test('mentor draft identifies exact local evidence without leaking rendered full
   assert.match(draft, /重新读取回答文件/);
   assert.match(draft, /"documentVersion": "sha"/);
   assert.match(draft, /x \+ 1 = 2/);
+  assert.doesNotMatch(draft, /"guidePath": null/);
   assert.doesNotMatch(draft, /NOT_A_WHOLE_DOCUMENT/);
   assert.throws(() => buildMentorDraft({ intent: 'unknown' }), /未知学习动作/);
 });
