@@ -1,7 +1,7 @@
 // Connection's browser/Electron carriers resolve document-relative routes.
 // This also preserves a reverse-proxy mount prefix.
 const BASE = 'api/stg-learning';
-const METHODS = { workspace: ['GET', '/workspace'], read: ['GET', '/document'], save: ['POST', '/document'], answer: ['POST', '/answers'], history: ['GET', '/history'], historyRead: ['GET', '/history/document'], restore: ['POST', '/history/restore'], state: ['GET', '/state'], updateState: ['POST', '/state'] };
+const METHODS = { workspace: ['GET', '/workspace'], read: ['GET', '/document'], save: ['POST', '/document'], answer: ['POST', '/answers'], history: ['GET', '/history'], historyRead: ['GET', '/history/document'], restore: ['POST', '/history/restore'], state: ['GET', '/state'], updateState: ['POST', '/state'], models: ['GET', '/models'], saveModel: ['POST', '/models/save'], deleteModel: ['POST', '/models/delete'] };
 Object.assign(METHODS, { library: ['GET', '/learning'], createLearning: ['POST', '/learning/create'], importLearning: ['POST', '/learning/import'] });
 
 export class WorkbenchApiError extends Error {

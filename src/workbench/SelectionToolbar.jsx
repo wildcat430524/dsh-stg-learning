@@ -48,6 +48,7 @@ export function SelectionToolbar({ anchor, viewport, busy, asking, onAsk, onDism
   return <div ref={node} className="stgw-selection stgt-selection" role="toolbar" aria-label="选段提问" aria-busy={asking || busy} data-asking={asking ? 'true' : 'false'} data-placed="false" data-hidden="false" onMouseDown={event => event.preventDefault()}>
     <button type="button" title="把选中的原文加到导师输入框" disabled={asking || busy} onClick={() => onAsk?.('quote')}>添加到提问</button>
     <button type="button" title="使用完整 DSH 会话问老师这句话" disabled={asking || busy} onClick={() => onAsk?.('quick')}><Icon name="chat" size={13}/>在旁边问老师</button>
+    <button type="button" className="stgt-selection-branch" title="新开一条原生支线会话专门弄懂这个概念，主线对话不被打乱" disabled={asking || busy} onClick={() => onAsk?.('branch')}><Icon name="branch" size={13}/>分支深挖</button>
     {asking ? <span className="stgw-selection-status" role="status">正在准备…</span> : null}
     <button type="button" className="stgw-icon" aria-label="取消选段" title="取消选段（Esc）" onClick={() => onDismiss?.()}><Icon name="close" size={12}/></button>
   </div>;

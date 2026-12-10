@@ -23,12 +23,12 @@ app.whenReady().then(async()=>{
     await wait("document.querySelector('.stgw-file-label')?.textContent.includes('01_教学引导.md')");
   };
   const input=async(selector,value)=>js(`(()=>{const el=document.querySelector(${JSON.stringify(selector)});if(!el)throw Error('Missing input');const setter=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el),'value').set;setter.call(el,${JSON.stringify(value)});el.dispatchEvent(new Event('input',{bubbles:true}));})()`);
-  const shot=async name=>{await js('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');await js('new Promise(r=>setTimeout(r,240))');await js("document.getAnimations().filter(a=>Number.isFinite(a.effect?.getTiming().iterations)).forEach(a=>a.finish())"); await js("(()=>{const s=document.createElement('style');s.id='stg-qa-settled-frame';s.textContent='.stgw-root *,.stgj-root *,.stgw-onboarding *{animation:none!important;transition:none!important}';document.head.append(s)})()"); await fs.writeFile(path.join(output,name+'.png'),(await w.webContents.capturePage(undefined,{stayAwake:true})).toPNG());await js("document.getElementById('stg-qa-settled-frame')?.remove()");};
+  const shot=async name=>{await js('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');await js('new Promise(r=>setTimeout(r,260))');await js("document.getAnimations().filter(a=>Number.isFinite(a.effect?.getTiming().iterations)).forEach(a=>a.finish())"); await js("(()=>{const s=document.createElement('style');s.id='stg-qa-settled-frame';s.textContent='.stgw-root *,.stgj-root *,.stgw-onboarding *{animation:none!important;transition:none!important}';document.head.append(s)})()"); await js('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))'); await fs.writeFile(path.join(output,name+'.png'),(await w.webContents.capturePage(undefined,{stayAwake:true})).toPNG());await js("document.getElementById('stg-qa-settled-frame')?.remove()");};
   try{
     await w.loadURL(fixture.url);await wait("!!document.querySelector('.stgw-lesson-title')");assert.equal(await js("!!document.querySelector('.stgj-tabs')||!!document.querySelector('.stgj-welcome')||!!document.querySelector('.stgj-statusline')"),false);checks.push('existing learning opens the current course directly without overview tabs or duplicated status banner');
     assert.match(await js('document.body.textContent'),/列表与切片/);checks.push('restore current course from real demo profile');
     assert.equal(await js("!!document.querySelector('.stgw-outline')||!!document.querySelector('.stgw-resizer')||!!document.querySelector('button[aria-label=展开学习目录]')"),false);checks.push('learning has no internal directory sidebar, drawer, resizer or toggle');
-    assert.deepEqual(await js("[...document.querySelectorAll('.stgw-page-tabs button[aria-pressed]')].map(e=>e.textContent)"),['教学引导','学生回答','当前章节进度','总体进度']);checks.push('STG Desk style horizontal document and progress access replaces the tree');
+    assert.deepEqual(await js("[...document.querySelectorAll('.stgw-page-tabs button[aria-pressed]')].map(e=>e.textContent)"),['教学引导','学生回答','当前章节进度','总体进度','思维模型']);checks.push('STG Desk style horizontal document, progress and mental models access replaces the tree');
     await click('当前章节进度');await wait("document.querySelector('.stgw-progress-page')?.getAttribute('aria-label')==='当前章节进度'");await click('总体进度');await wait("document.querySelector('.stgw-progress-page')?.textContent.includes('掌握表')");await click('教学引导');await wait("!!document.querySelector('.stgw-lesson-title')");checks.push('chapter and overall progress use original file evidence and return to teaching');
     assert.equal(await js("!!document.querySelector('select.stgw-course-picker')"),false);
     await shot('workbench-before-course');
@@ -56,7 +56,7 @@ app.whenReady().then(async()=>{
     assert.equal(await js("!!document.querySelector('.stgw-round-menu:popover-open')"),false);
     // The selected course.rounds entry is titled 第二轮教学 and identifies the
     // whole file. Its later 第二轮 subheading is beyond a deliberate preamble.
-    await wait("(()=>{const h=[...document.querySelectorAll('.visual-document :is(h1,h2,h3,h4,h5,h6)')].find(e=>e.textContent.trim()==='第二轮教学');if(!h)return false;const s=document.querySelector('.stgw-scroll').getBoundingClientRect(),r=h.getBoundingClientRect();return r.top>=s.top-8&&r.top<=s.top+32&&r.bottom<=s.bottom+8})()");
+    await wait("(()=>{const h=[...document.querySelectorAll('.visual-document :is(h1,h2,h3,h4,h5,h6)')].find(e=>e.textContent.trim()==='第二轮教学');if(!h)return false;const sc=document.querySelector('.stgw-scroll'),s=sc.getBoundingClientRect(),r=h.getBoundingClientRect();return sc.scrollTop===0&&r.top>=s.top-8&&r.bottom<=s.bottom+8})()");
     checks.push('round selection scrolls the selected round document heading into view in the editable Tiptap body');
     await click('切换本课教学轮次');await wait("document.activeElement?.getAttribute('role')==='menuitemradio'&&document.activeElement.textContent.includes('第二轮')");
     await js("document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'End',bubbles:true,cancelable:true}))");
@@ -70,7 +70,7 @@ app.whenReady().then(async()=>{
     w.webContents.sendInputEvent({type:'mouseDown',button:'left',clickCount:1,...toggle});w.webContents.sendInputEvent({type:'mouseUp',button:'left',clickCount:1,...toggle});await wait("!document.querySelector('.stgw-round-menu:popover-open')");
     checks.push('top teaching navigation hosts a styled round menu with checked selection, keyboard navigation and Escape focus restoration');
     await click('切换本课教学轮次');await wait("!!document.querySelector('.stgw-round-menu:popover-open')");
-    const outside=await js("(()=>{const r=document.querySelector('.stgw-lesson-title').getBoundingClientRect();return {x:Math.round(r.left+10),y:Math.round(r.top+10)}})()");
+    const outside=await js("(()=>{const m=document.querySelector('.stgw-round-menu').getBoundingClientRect();return {x:Math.round(m.right+40),y:Math.round(m.top+20)}})()");
     w.webContents.sendInputEvent({type:'mouseDown',button:'left',clickCount:1,...outside});w.webContents.sendInputEvent({type:'mouseUp',button:'left',clickCount:1,...outside});await wait("!document.querySelector('.stgw-round-menu:popover-open')");
     assert.match(await js("document.querySelector('.stgw-file-label').textContent"), /第二轮_教学引导/);
     await chooseFirstRound();checks.push('round selection opens recorded documents and light dismissal closes without changing the selected document');await shot('workbench-light');
@@ -227,7 +227,32 @@ app.whenReady().then(async()=>{
     await assert.rejects(fs.stat(path.join(fixture.temp,'浏览器新学习')),{code:'ENOENT'});assert.equal(fixture.entries.length,2);checks.push('cancelled new-learning chooser makes no user folder or workspace');
     fixture.choices.push(fixture.temp);await click('选择位置并创建学习空间');await wait("!!document.querySelector('#stgj-start-brief')");assert.equal(await js("!!document.querySelector('.stgw-lesson-title')"),false);
     assert.equal(fixture.entries.length,3);assert.match(await fs.readFile(path.join(fixture.temp,'浏览器新学习','AGENTS.md'),'utf8'),/StepsToGreat/);checks.push('new-learning UI builds full standalone folder and opens initial learning guidance with no auto-send');await shot('learning-initial');
-    await click('帮我理清目标');await input('#stgj-start-brief','我想学 Python，每天30分钟');await click('和老师聊聊');await wait("!!document.querySelector('.fixture-native')");assert.match(await js("document.querySelector('.fixture-native textarea').value"),/帮我理清目标/);assert.match(await js("document.querySelector('.fixture-native textarea').value"),/每天30分钟/);assert.equal(await js("!!document.querySelector('.stgw-mentor')"),false);checks.push('selected clarification and brief prepare a draft in a separate full-canvas native-conversation fixture');await click('学习内容');await wait("!!document.querySelector('.stgj-root')");
+    await click('帮我理清目标');await input('#stgj-start-brief','我想学 Python，每天30分钟');await click('和老师聊聊');await wait("!!document.querySelector('.fixture-native')");assert.match(await js("document.querySelector('.fixture-native textarea').value"),/帮我理清目标/);assert.match(await js("document.querySelector('.fixture-native textarea').value"),/每天30分钟/);assert.equal(await js("!!document.querySelector('.stgw-mentor')"),false);checks.push('selected clarification and brief prepare a draft in a separate full-canvas native-conversation fixture');await click('学习内容');await wait("!!document.querySelector('.stgj-root')&&!!document.querySelector('#stgj-start-brief')");
+    await click('和老师聊聊');await wait("!!document.querySelector('.fixture-native')");
+    await click('发出第一句并进入工作台');
+    await wait("!!document.querySelector('.stgw-ec-wrap[data-empty-view=read]')&&!!document.querySelector('.stgt-teacher')");
+    assert.deepEqual(await js("[...document.querySelectorAll('.stgw-page-tabs button[aria-pressed]')].map(e=>e.textContent)"),['教学引导','学生回答','当前章节进度','总体进度','思维模型']);
+    assert.equal(await js("!!document.querySelector('.stgw-empty-course-tag')"),true);
+    assert.equal(await js("!!document.querySelector('.stgj-tabs')||!!document.querySelector('.stgj-welcome')||!!document.querySelector('.stgj-statusline')"),false);
+    await shot('empty-workbench-read-light');
+    await click('学生回答');await wait("!!document.querySelector('.stgw-ec-wrap[data-empty-view=answer]')&&!!document.querySelector('.stgw-ec-blueprint')");
+    await shot('empty-workbench-answer-light');
+    await click('复习');await wait("!!document.querySelector('.stgw-ec-wrap[data-empty-view=review]')");
+    await click('当前章节进度');await wait("!!document.querySelector('.stgw-progress-page')");
+    assert.equal(await js("document.querySelector('.stgw-progress-summary').textContent.includes('非当前课程')"),false);
+    await click('教学引导');await wait("!!document.querySelector('.stgw-ec-wrap[data-empty-view=read]')");
+    await click('请老师发布第一课');await wait("document.querySelector('.stgt-composer textarea').value.includes('教学引导')");
+    await fs.mkdir(path.join(fixture.temp,'浏览器新学习','我的学习','讲义'),{recursive:true});
+    await fs.writeFile(path.join(fixture.temp,'浏览器新学习','我的学习','讲义','圆锥曲线_核心讲义.md'),'# 圆锥曲线 · 核心讲义\n\n椭圆与双曲线的统一定义。');
+    await click('检查新文档');await wait("!!document.querySelector('.stgw-ec-doc-row')&&document.querySelector('.stgw-ec-doc-row').textContent.includes('圆锥曲线_核心讲义')");
+    await shot('empty-workbench-docs-light');
+    await js("document.querySelector('.stgw-ec-doc-row').click()");
+    await wait("!!document.querySelector('.stgw-rich .visual-document')&&document.querySelector('.stgw-file-label')?.textContent.includes('圆锥曲线_核心讲义.md')");
+    await click('← 返回工作台引导');await wait("!!document.querySelector('.stgw-ec-wrap[data-empty-view=read]')");
+    await js("document.documentElement.dataset.theme='dark'");await shot('empty-workbench-dark');
+    w.setSize(420,860);await new Promise(r=>setTimeout(r,200));assert.equal(await js("document.documentElement.scrollWidth>document.documentElement.clientWidth"),false);await shot('empty-workbench-narrow');
+    w.setSize(1320,920);await js("document.documentElement.dataset.theme='light'");
+    checks.push('after sending the first message, learning enters the dual-pane workbench directly with designed empty states, existing workspace docs and light/dark/narrow safety');
     await click('学习空间');await wait("document.querySelectorAll('.stgw-learning-space').length===2");
     fixture.choices.push(fixture.empty);await click('导入已有 StepsToGreat 文件夹');await wait("document.querySelector('[role=alert]')?.textContent.includes('请选择 StepsToGreat')");assert.equal(fixture.entries.length,3);checks.push('invalid import stays on library and does not register arbitrary folders');
     fixture.choices.push(null);await click('导入已有 StepsToGreat 文件夹');await wait("document.body.textContent.includes('已取消')");assert.equal(fixture.entries.length,3);checks.push('cancelled import preserves existing learning spaces');

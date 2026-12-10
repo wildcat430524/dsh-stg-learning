@@ -14,10 +14,13 @@ test('native bridge registers only authenticated Connection routes', () => {
   const routes = [];
   const ctx = { connection: { fetch: { register: route => routes.push(route) } }, workspaceRegistry: { get() {} } };
   installWorkbenchBridge(ctx);
-  assert.equal(routes.length, 11);
+  assert.equal(routes.length, 14);
   assert.ok(routes.every(route => route.path.startsWith('/api/stg-learning/') && route.requestBody === 'buffered'));
   assert.deepEqual(routes.find(route => route.path.endsWith('/document')).methods, ['GET', 'HEAD', 'POST', 'PUT']);
   assert.deepEqual(routes.find(route => route.path.endsWith('/state')).methods, ['GET', 'HEAD', 'POST', 'PATCH']);
+  assert.deepEqual(routes.find(route => route.path.endsWith('/models')).methods, ['GET', 'HEAD']);
+  assert.deepEqual(routes.find(route => route.path.endsWith('/models/save')).methods, ['POST']);
+  assert.deepEqual(routes.find(route => route.path.endsWith('/models/delete')).methods, ['POST']);
   assert.throws(() => installWorkbenchBridge({ workspaceRegistry: ctx.workspaceRegistry }), /Connection authenticated Fetch routes/);
   assert.throws(() => installWorkbenchBridge({ workspaceRegistry: ctx.workspaceRegistry }), error => VERIFIED_DSH_VERSIONS.every(version => error.message.includes(version)));
 });
@@ -31,7 +34,7 @@ test('a host without a directory picker still serves every non-picker route', as
     workspaceRegistry: { get: id => id === 'w' ? { path: 'E:/lessons', title: '学习' } : undefined },
   };
   const service = installWorkbenchBridge(ctx);
-  assert.equal(routes.length, 11);
+  assert.equal(routes.length, 14);
   assert.equal(ctx.directoryPickerController, undefined);
   const handler = routes.find(route => route.path.endsWith('/workspace')).fetch;
   const response = await handler(new Request('http://dsh/api/stg-learning/workspace?workspaceId=w'));

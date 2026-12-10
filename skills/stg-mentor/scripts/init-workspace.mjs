@@ -17,7 +17,8 @@
  * 铁律：默认**绝不覆盖**已存在的文件；--force 才重写「脚手架文件」（档案与规则永不重写）。
  */
 
-import { readFileSync, writeFileSync, mkdirSync, existsSync, copyFileSync } from 'node:fs';import { dirname, join, resolve } from 'node:path';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, copyFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { syncProject } from './project-workspace.mjs';
 
@@ -35,7 +36,15 @@ const DRY = args.includes('--dry');
 
 // Explicit standalone mode carries the full framework with the folder.
 const anchorPath = join(ROOT, '.steps2great.json');
-const existingAnchor = existsSync(anchorPath) ? JSON.parse(readFileSync(anchorPath, 'utf8')) : {};
+let existingAnchor = {};
+if (existsSync(anchorPath)) {
+  try {
+    existingAnchor = JSON.parse(readFileSync(anchorPath, 'utf8'));
+  } catch (error) {
+    console.error(`❌ 无法解析 ${anchorPath}：${error.message}`);
+    process.exit(2);
+  }
+}
 if (args.includes('--standalone') || existingAnchor.workspaceMode === 'standalone') {
   const anchor = existingAnchor;
   const result = syncProject(SKILL, ROOT, { dry: DRY, anchor });
@@ -187,6 +196,6 @@ if (missing.length) {
 }
 
 if (!DRY) {
-  console.log(`\n下一步：让导师按 ${'references/协议/01_摸底剧本.md'} 走「需求收集 → 摸底 → 路线 → 第一课」。`);
-  console.log('（告诉它：工作区已初始化，我的学习/00-学习档案.md 还是空模板。）');
+  console.log('\n下一步：直接告诉导师你想学什么（目标清晰直接开讲；目标模糊或需要系统摸底时再按 references/协议/05_对话导入.md 与 01_摸底剧本.md 推进）。');
+  console.log('（我的学习/00-学习档案.md 已初始化为空模板，后续学习和原答都会留在这个工作区里。）');
 }

@@ -55,9 +55,13 @@ test('standalone project is portable, complete, and protects existing learner fi
     writeFileSync(join(release, 'assets/project', rel), next);
     manifest.files[rel] = digest(next);
     writeFileSync(join(release, 'assets/project/manifest.json'), JSON.stringify(manifest));
-    run(join(release, 'scripts/update.mjs'), ['--root', root, '--check']);
+    const checkOut = run(join(release, 'scripts/update.mjs'), ['--root', root, '--check']);
+    assert.ok(checkOut.includes(`将更新 ${rel}`), 'standalone --check should list files to update');
+    assert.equal(checkOut.includes('脚手架无需更新'), false, 'standalone --check must not claim no updates when files changed');
     assert.notEqual(readFileSync(join(root, rel), 'utf8'), next);
-    run(join(release, 'scripts/update.mjs'), ['--root', root]);
+    const applyOut = run(join(release, 'scripts/update.mjs'), ['--root', root]);
+    assert.ok(applyOut.includes(`更新 ${rel}`), 'standalone update should list updated files');
+    assert.equal(applyOut.includes('脚手架无需更新'), false, 'standalone update must not claim no updates when files changed');
     assert.equal(readFileSync(join(root, rel), 'utf8'), next);
     for (const [rel, body] of before) assert.equal(readFileSync(join(root, rel), 'utf8'), body);
     const newer = next + '\n<!-- further release -->\n';

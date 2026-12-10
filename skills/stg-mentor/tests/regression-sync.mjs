@@ -53,6 +53,12 @@ try {
   run('scripts/check.mjs', ['--quiet']);
   writeFileSync(example, '[broken document](not-created.md)\n');
   assert.ok(run('scripts/check.mjs', ['--quiet'], 1).includes('not-created.md'));
+  rmSync(example, { force: true });
+  // check.mjs must fail fast with a helpful pointer if passed --root (meant for validate-state.mjs).
+  assert.ok(run('scripts/check.mjs', ['--root', temp], 2).includes('validate-state.mjs'));
+  // Template references to other *模板.md files without a fixed workspace filename must be defused.
+  const guideTpl = readFileSync(join(temp, 'references/模板/教学引导模板.md'), 'utf8');
+  assert.equal(/\]\([^)]*模板\.md\)/.test(guideTpl), false, '教学引导模板.md must not retain live *模板.md links');
   console.log('PASS: copied round navigation remains portable and real broken links are still rejected');
   const validator = readFileSync(join(temp, 'scripts/validate-state.mjs'), 'utf8');
   run('scripts/validate-state.mjs', ['--fixtures', join(UPSTREAM, 'tests/fixtures')]);

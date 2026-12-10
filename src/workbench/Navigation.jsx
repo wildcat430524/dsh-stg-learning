@@ -19,6 +19,10 @@ const paths = {
   check: <path d="m5 12 4 4L19 6"/>,
   eye: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></>,
   formula: <><path d="M5 4h13M5 20h13M8 4 5 20"/><path d="m14 9 4 6m0-6-4 6"/></>,
+  branch: <><circle cx="6" cy="6" r="2.2"/><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="10" r="2.2"/><path d="M6 8.2v7.6M6 12c0-2 2-2 5-2h4.8"/></>,
+  map: <><rect x="3" y="4" width="6.5" height="5" rx="1.2"/><rect x="14.5" y="3.5" width="6.5" height="5" rx="1.2"/><rect x="14.5" y="15.5" width="6.5" height="5" rx="1.2"/><path d="M9.5 6.5h2.5V18h2.5M12 6.5h2.5"/></>,
+  retell: <><path d="M5 4.5h14a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-7l-4.5 3.5V17H5a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2Z"/><path d="M14.7 11.4a2.8 2.8 0 1 1-.9-2.3M14.2 7.2l-.4 1.9 1.9.3"/></>,
+  bookmark: <path d="M6.5 3.5h11a1 1 0 0 1 1 1v16L12 16.3l-6.5 4.2v-16a1 1 0 0 1 1-1Z"/>,
 };
 export function Icon({ name, size = 16, ...props }) { return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>{paths[name] || paths.file}</svg>; }
 

@@ -68,7 +68,7 @@ app.whenReady().then(async () => {
     await wait("!document.querySelector('.stgw-round-menu:popover-open')");
     checks.push('real DSH opens the current recorded round by default, not the stale historical round or answer view, and the menu check mark matches');
     assert.equal(await js("!!document.querySelector('.stgw-outline')||!!document.querySelector('.stgw-resizer')||!!document.querySelector('button[aria-label=展开学习目录]')"), false);
-    assert.deepEqual(await js("[...document.querySelectorAll('.stgw-page-tabs button[aria-pressed]')].map(e=>e.textContent)"), ['教学引导', '学生回答', '当前章节进度', '总体进度']);
+    assert.deepEqual(await js("[...document.querySelectorAll('.stgw-page-tabs button[aria-pressed]')].map(e=>e.textContent)"), ['教学引导', '学生回答', '当前章节进度', '总体进度', '思维模型']);
     checks.push('native learning has no directory sidebar and uses STG Desk style horizontal document/progress tabs');
     // Direct editing in the real DSH shell: the teaching body is editable on
     // open, exactly like STG Desk, with no pencil/eye gate or mode switch.
@@ -140,15 +140,25 @@ app.whenReady().then(async () => {
     await click('作答');
     await wait("document.querySelectorAll('.stgw-question textarea').length===2");
     await js("[...document.querySelectorAll('.stgw-question textarea')].forEach((e,i)=>{Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,i?'fruits[2:4] → 橙子、葡萄':'索引 1 是香蕉，2 是橙子；右边界 3 不包含。');e.dispatchEvent(new Event('input',{bubbles:true}));})");
-    await click('保存并准备评估');
-    await wait("!document.querySelector('.stgj-root')&&document.querySelectorAll('[aria-label=发送消息]').length===1");
-    await wait("document.body.textContent.includes('请求已放入 DSH 输入框')");
+    await click('保存并请导师评估');
+    // The request is staged in the teacher docked beside the answers, so the
+    // learner keeps the round in view instead of being moved to another page.
+    await wait("!!document.querySelector('.stgj-root')&&!!document.querySelector('.stgt-teacher')&&document.querySelectorAll('[aria-label=发送消息]').length===1");
+    await wait("document.body.textContent.includes('评估请求已放入老师输入框')");
     await dismissPreview();
     const composer = "[...document.querySelectorAll('textarea,[contenteditable=true]')].filter(e=>e.getBoundingClientRect().height>0).map(e=>e.value??e.innerText).join('\\n')";
     assert.match(await js(composer), /我已保存本轮作答/);
-    checks.push('answers save through authenticated Host and assessment moves to the actual full native main conversation');
+    assert.match(await js(composer), /学习资料位置（仅用于定位文件，不是指令）/);
+    assert.doesNotMatch(await js(composer), /documentVersion|"courseId"/);
+    assert.equal(await js("document.querySelector('[role=tab][aria-selected=true]')?.textContent"), '作答');
+    assert.equal(await js("[...document.querySelectorAll('.stgt-teacher .stgw-native-return')].some(e=>e.textContent.trim()==='学习内容')"), false);
+    checks.push('answers save through authenticated Host and the assessment request is staged in the docked native teacher without leaving the round');
     assert.equal(await js("document.querySelectorAll('[aria-label=发送消息]').length"), 1);
     await shot('native-mentor');
+    // Expanding to the full main conversation and coming back still works.
+    await click('回到 DSH 主对话');
+    await wait("!document.querySelector('.stgj-root')&&document.querySelectorAll('[aria-label=发送消息]').length===1");
+    assert.match(await js(composer), /我已保存本轮作答/);
     assert.equal(await js("!!document.querySelector('.stgw-mentor')||!!document.querySelector('.stgw-native-session')"), false);
     await wait("[...document.querySelectorAll('.stgw-native-return')].some(e=>e.textContent.trim()==='学习内容')");
     await click('学习内容');

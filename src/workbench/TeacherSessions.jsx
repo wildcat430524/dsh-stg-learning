@@ -1,7 +1,10 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Icon } from './Navigation.jsx';
 import { ArchiveConfirm } from './ArchiveConfirm.jsx';
 import { archiveTitle } from '../session-archive.js';
+import { flattenSessionTree, TREE_COLORS } from '../session-tree.js';
+
+const COLOR_BY_ID = new Map(TREE_COLORS.map(item => [item.id, item]));
 
 /**
  * The teacher header's conversation switcher. It lives in the panel header, so
@@ -14,12 +17,13 @@ import { archiveTitle } from '../session-archive.js';
  * Nothing here is permanent — the archived section below the list restores it.
  */
 export function TeacherSessionSwitcher({
-  sessions = [], currentId = '', busy = false, error = '', status = '', onSelect, onNew,
+  sessions = [], sessionTree = null, currentId = '', busy = false, error = '', status = '', onSelect, onNew, onOpenMap,
   archivedSessions = [], archiveRequest = null, archiveBusy = false, archiveError = '',
   onArchive, onArchiveConfirm, onArchiveCancel, onRestore,
 }) {
   const menuId = useId().replace(/:/g, ''), trigger = useRef(null), popup = useRef(null), firstItem = useRef(null);
   const [open, setOpen] = useState(false), [showArchived, setShowArchived] = useState(false);
+  const orderedSessions = useMemo(() => sessionTree ? flattenSessionTree(sessions, sessionTree) : sessions.map(row => ({ ...row, depth: 0, node: null })), [sessions, sessionTree]);
   const close = (restoreFocus = false) => { popup.current?.hidePopover(); setOpen(false); if (restoreFocus) trigger.current?.focus({ preventScroll: true }); };
   const place = () => {
     const menu = popup.current, anchor = trigger.current?.getBoundingClientRect();
@@ -62,7 +66,7 @@ export function TeacherSessionSwitcher({
         event.preventDefault();
         if (popup.current?.matches(':popover-open')) firstItem.current?.focus({ preventScroll: true }); else trigger.current.click();
       }}>
-      <Icon name="chat" size={17}/><strong>老师</strong><svg className="stgt-session-caret" width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+      <span className="stgt-teacher-mark" aria-hidden="true">DS</span><strong>老师</strong><svg className="stgt-session-caret" width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
     </button>
     <div ref={popup} id={menuId} className="stgt-session-menu" popover="auto" role="menu" aria-label="老师对话" aria-busy={busy || undefined} onKeyDown={event => {
       if (event.isComposing) return;
@@ -73,24 +77,42 @@ export function TeacherSessionSwitcher({
       const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : event.key === 'ArrowDown' ? (index + 1) % items.length : event.key === 'ArrowUp' ? (index - 1 + items.length) % items.length : null;
       if (next !== null && items.length) { event.preventDefault(); items[next]?.focus({ preventScroll: true }); }
     }}>
-      <div className="stgt-session-heading"><span>老师对话</span><small>只显示当前学习空间</small></div>
+      <div className="stgt-session-heading">
+        <div><span>老师对话</span><small>只显示当前学习空间</small></div>
+        {onOpenMap && <button type="button" role="menuitem" className="stgt-session-map-btn" onClick={() => choose(onOpenMap)}><Icon name="map" size={12}/>理解地图</button>}
+      </div>
       <button ref={firstItem} type="button" role="menuitem" className="stgt-session-new" disabled={busy} onClick={() => choose(onNew)}>
         <span className="stgt-session-mark" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M8 3v10M3 8h10"/></svg></span>
         <span className="stgt-session-labels"><span>新对话</span><small>另开一段空白对话，旧对话保留</small></span>
       </button>
       <div role="separator" className="stgt-session-divider"/>
       <div className="stgt-session-list" role="group" aria-label="当前学习空间的老师对话">
-        {sessions.map(row => <div key={row.id} className="stgt-session-row">
-          <button type="button" role="menuitemradio" aria-checked={row.id === currentId} disabled={busy || archiveBusy || row.id === currentId} data-session-id={row.id} className="stgt-session-option" onClick={() => choose(onSelect, row.id)} title={row.title || row.label}>
-            <span className="stgt-session-mark" aria-hidden="true"><Icon name={row.blank ? 'chat' : 'history'} size={13}/></span>
-            <span className="stgt-session-labels"><span>{row.label}</span><small>{row.hint}</small></span>
-            <span className="stgt-session-check" aria-hidden="true">{row.id === currentId && <Icon name="check" size={14}/>}</span>
-          </button>
-          <button type="button" role="menuitem" className="stgt-session-remove" aria-label={`移出对话：${archiveTitle(row)}`} title={`移出“${archiveTitle(row)}”（可恢复）`} disabled={busy || archiveBusy} onClick={() => { close(); onArchive?.(row); }}>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg>
-          </button>
-        </div>)}
-        {!sessions.length && <p className="stgt-session-empty" role="status">这个学习空间还没有老师对话，先点“新对话”。</p>}
+        {orderedSessions.map(row => {
+          const depth = Math.min(row.depth || 0, 4);
+          const color = row.node?.color ? COLOR_BY_ID.get(row.node.color) : null;
+          const kind = row.node?.kind;
+          const sub = row.node?.anchorText ? `“${row.node.anchorText}”` : row.hint;
+          return <div key={row.id} className="stgt-session-row" data-depth={depth || undefined} style={depth ? { paddingLeft: `${depth * 14}px` } : undefined}>
+            <button type="button" role="menuitemradio" aria-checked={row.id === currentId} disabled={busy || archiveBusy || row.id === currentId} data-session-id={row.id} className="stgt-session-option" onClick={() => choose(onSelect, row.id)} title={row.node?.anchorText || row.title || row.label}>
+              <span className="stgt-session-mark" aria-hidden="true">
+                {depth > 0 ? <span className="stgt-tree-elbow">└</span> : <Icon name={row.blank ? 'chat' : 'history'} size={13}/>}
+              </span>
+              <span className="stgt-session-labels">
+                <span className="stgt-session-titleline">
+                  {color && <i className="stgt-session-dot" style={{ background: color.dot }} aria-hidden="true"/>}
+                  <span className="stgt-session-name">{row.label}</span>
+                  {kind && <em className="stgt-session-kind" data-kind={kind}>{kind === 'retell' ? '复述' : '支线'}</em>}
+                </span>
+                <small>{sub}</small>
+              </span>
+              <span className="stgt-session-check" aria-hidden="true">{row.id === currentId && <Icon name="check" size={14}/>}</span>
+            </button>
+            <button type="button" role="menuitem" className="stgt-session-remove" aria-label={`移出对话：${archiveTitle(row)}`} title={`移出“${archiveTitle(row)}”（可恢复）`} disabled={busy || archiveBusy} onClick={() => { close(); onArchive?.(row); }}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13"/></svg>
+            </button>
+          </div>;
+        })}
+        {!orderedSessions.length && <p className="stgt-session-empty" role="status">这个学习空间还没有老师对话，先点“新对话”。</p>}
       </div>
       <div role="separator" className="stgt-session-divider"/>
       <button type="button" role="menuitem" className="stgt-session-archived-toggle" aria-expanded={showArchived} onClick={() => setShowArchived(value => !value)}>
@@ -122,7 +144,15 @@ export const teacherSessionsCSS = `
 .stgt-session-menu{position:fixed;inset:auto;margin:0;padding:0;box-sizing:border-box;width:min(300px,calc(100vw - 16px));overflow:hidden;border:1px solid var(--teacher-line);border-radius:13px;background:var(--teacher-paper);color:var(--teacher-ink);box-shadow:0 14px 40px #18283f1f,0 2px 8px #18283f0d;font:12px/1.5 "Segoe UI Variable Text","Microsoft YaHei",system-ui,sans-serif}
 .stgt-session-menu:popover-open{display:flex;flex-direction:column;animation:stgt-session-in 140ms cubic-bezier(.2,.9,.22,1)}.stgt-session-menu::backdrop{background:transparent}
 @keyframes stgt-session-in{from{opacity:0;translate:0 -4px}to{opacity:1;translate:0 0}}
-.stgt-session-heading{display:flex;flex-direction:column;gap:2px;padding:12px 14px 9px;flex-shrink:0}.stgt-session-heading>span{font-size:12px;font-weight:600}.stgt-session-heading small{font-size:10px;color:var(--teacher-muted)}
+.stgt-session-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 12px 9px 14px;flex-shrink:0}.stgt-session-heading>div{display:flex;flex-direction:column;gap:2px;min-width:0}.stgt-session-heading span{font-size:12px;font-weight:600}.stgt-session-heading small{font-size:10px;color:var(--teacher-muted)}
+.stgt-header .stgt-session-menu button.stgt-session-map-btn,.stgt-session-menu button.stgt-session-map-btn{display:inline-flex;align-items:center;gap:4px;width:auto;min-height:26px;padding:3px 8px;border:1px solid var(--teacher-line);border-radius:7px;font-size:11px;color:var(--teacher-muted);flex-shrink:0}
+.stgt-session-menu button.stgt-session-map-btn:hover{border-color:var(--teacher-accent);color:var(--teacher-accent);background:var(--teacher-wash);box-shadow:none}
+.stgt-tree-elbow{font:11px/1 ui-monospace,monospace;color:var(--teacher-muted);opacity:.75}
+.stgt-session-titleline{display:flex;align-items:center;gap:5px;min-width:0}
+.stgt-session-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.stgt-session-dot{width:7px;height:7px;border-radius:999px;flex-shrink:0}
+.stgt-session-kind{font-style:normal;font-size:9.5px;padding:1px 5px;border-radius:999px;background:color-mix(in srgb,var(--teacher-accent) 13%,transparent);color:var(--teacher-accent);flex-shrink:0}
+.stgt-session-kind[data-kind=retell]{background:color-mix(in srgb,var(--stg-warn,#a56422) 15%,transparent);color:var(--stg-warn,#a56422)}
 .stgt-header .stgt-session-menu button,.stgt-session-menu button{display:flex;align-items:center;gap:9px;width:100%;height:auto;min-height:38px;padding:7px 9px;border:0;border-radius:7px;background:transparent;color:var(--teacher-ink);font:inherit;text-align:left;cursor:pointer;white-space:normal}
 .stgt-session-menu button:hover:not(:disabled),.stgt-session-menu button:focus-visible{background:var(--teacher-wash);outline:0;box-shadow:inset 0 0 0 1px var(--teacher-line)}
 .stgt-session-menu button:focus-visible{outline:2px solid var(--teacher-accent);outline-offset:-2px;box-shadow:none}

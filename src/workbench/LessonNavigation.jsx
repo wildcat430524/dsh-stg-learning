@@ -6,20 +6,24 @@ import { Markdown } from './Markdown.jsx';
 import { teachingChoices, progressExcerpt } from './lesson-navigation.js';
 import { roundToken } from '../round.js';
 
-export function LessonAccessBar({ courses, course, currentCourseId, path, roundId, progressPage, onCourse, onGuide, onRound, onAnswer, onProgress }) {
-  if (!courses.length) return null;
-  const teachingActive = !progressPage && (path === course?.guidePath || course?.rounds?.some(item => item.path === path));
-  return <nav className="stgw-document-access" aria-label="教学、回答和进度页面">
+export function LessonAccessBar({ courses, course, currentCourseId, path, view = 'read', roundId, progressPage, modelCount = 0, onCourse, onGuide, onRound, onAnswer, onProgress }) {
+  const hasCourses = courses.length > 0;
+  const teachingActive = !progressPage && (hasCourses
+    ? (path === course?.guidePath || course?.rounds?.some(item => item.path === path))
+    : view === 'read');
+  const answerActive = !progressPage && (hasCourses ? path === course?.answerPath : view !== 'read');
+  return <nav className="stgw-document-access" aria-label="教学、回答、进度与思维模型页面">
     <span className="stgw-access-label">学习页面</span>
     <div className="stgw-page-tabs">
       {course && <TeachingRoundPicker key={course.id} course={course} path={path} roundId={roundId} onSelect={onRound}/>}
-      {(course?.guidePath || course?.rounds?.some(item => item.path !== course.answerPath)) && <button aria-pressed={!!teachingActive} onClick={onGuide}>教学引导</button>}
-      {course?.answerPath && <button aria-pressed={!progressPage && path === course.answerPath} onClick={onAnswer}>学生回答</button>}
+      {(!hasCourses || course?.guidePath || course?.rounds?.some(item => item.path !== course.answerPath)) && <button aria-pressed={!!teachingActive} onClick={onGuide}>教学引导</button>}
+      {(!hasCourses || course?.answerPath) && <button aria-pressed={!!answerActive} onClick={onAnswer}>学生回答</button>}
       <button aria-pressed={progressPage === 'chapter'} onClick={() => onProgress('chapter')}>当前章节进度</button>
       <button aria-pressed={progressPage === 'overall'} onClick={() => onProgress('overall')}>总体进度</button>
-      <SlidingIndicator value={`${course?.id}|${path}|${progressPage || ''}`} selector="[aria-pressed=true]"/>
+      <button aria-pressed={progressPage === 'models'} onClick={() => onProgress('models')}>思维模型{modelCount > 0 ? <span className="stgw-tab-count" aria-hidden="true">{modelCount}</span> : null}</button>
+      <SlidingIndicator value={`${course?.id || 'empty'}|${hasCourses ? path : view}|${progressPage || ''}`} selector="[aria-pressed=true]"/>
     </div>
-    {courses.length > 1 && <CoursePicker courses={courses} course={course} currentCourseId={currentCourseId} onSelect={onCourse}/>}
+    {courses.length > 1 ? <CoursePicker courses={courses} course={course} currentCourseId={currentCourseId} onSelect={onCourse}/> : !hasCourses ? <span className="stgw-empty-course-tag">待生成课程</span> : null}
   </nav>;
 }
 
@@ -106,20 +110,59 @@ export function TeachingRoundPicker({ course, path, roundId, onSelect }) {
   </>;
 }
 
+const MASTERY_PATTERN = /^([^\r\n]+) · (\d+) \/ (\d+) ([^（\s]+)已掌握(?:（(\d+) ([^（\s）]+)待记录）)?$/;
+
+function parseMasteryCount(status) {
+  const match = String(status || '').trim().match(MASTERY_PATTERN);
+  if (!match) return null;
+  const complete = Number(match[2]), total = Number(match[3]);
+  if (!Number.isSafeInteger(complete) || !Number.isSafeInteger(total) || total < 1 || complete > total) return null;
+  const percent = Math.round((complete / total) * 1000) / 10;
+  return {
+    complete,
+    total,
+    unit: match[4],
+    pending: match[5] == null ? null : Number(match[5]),
+    pendingUnit: match[6] || match[4],
+    percent,
+    percentLabel: Number.isInteger(percent) ? `${percent}%` : `${percent.toFixed(1)}%`,
+  };
+}
+
 export function LearningProgressPage({ kind, data, course, workspaceId, onOpenProfile, onNavigate }) {
   const title = kind === 'chapter' ? '当前章节进度' : '总体进度';
-  const otherCourse = kind === 'chapter' && data?.current?.courseId !== course?.id;
+  const otherCourse = kind === 'chapter' && Boolean(course) && data?.current?.courseId !== course.id;
   const excerpt = otherCourse ? '' : progressExcerpt(data?.profile?.content, kind);
+  const statusText = otherCourse ? '非当前课程，具体记录请查看该课的教学与回答。' : data?.progress?.[kind] || '尚未记录';
+  const count = otherCourse ? null : parseMasteryCount(statusText);
   return <section className="stgw-progress-page" aria-label={title}>
-    <small>{kind === 'chapter' ? course?.title : '已记录的学习进度'}</small><h1>{title}</h1>
-    <p className="stgw-progress-summary">{otherCourse ? '非当前课程，具体记录请查看该课的教学与回答。' : data?.progress?.[kind] || '尚未记录'}</p>
+    <h1>{title}</h1>
+    <section className="stgw-progress-card" data-progress-state={count ? 'counted' : 'unrecorded'} role="group" aria-label={title}>
+      <div className="stgw-progress-card-head">
+        <span className="stgw-progress-card-label">{kind === 'chapter' ? (course?.title || '当前章节') : '已记录的学习进度'}</span>
+        <p className="stgw-progress-summary stgw-progress-card-status">{statusText}</p>
+      </div>
+      {count ? <>
+        <div className="stgw-progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={count.total} aria-valuenow={count.complete} aria-valuetext={statusText}>
+          <span className="stgw-progress-bar" style={{ width: `${count.percent}%` }}/>
+        </div>
+        <div className="stgw-progress-meta">
+          <p className="stgw-progress-figures">
+            <span className="stgw-progress-value">{count.complete}</span>
+            <span className="stgw-progress-total">/ {count.total} {count.unit}</span>
+          </p>
+          <span className="stgw-progress-chip">{count.percentLabel}</span>
+          {count.pending != null && <span className="stgw-progress-pending">{count.pending} {count.pendingUnit}待记录</span>}
+        </div>
+      </> : <p className="stgw-progress-card-note">{kind === 'chapter' ? '学习档案中的当前轮次与状态。' : '导师更新学习档案后，这里会同步最新掌握记录。'}</p>}
+    </section>
     {excerpt ? <Markdown content={excerpt} path={data.profile.path} workspaceId={workspaceId} onOpenDocument={onNavigate}/> : <p className="stgw-muted">暂无更多进度记录，导师更新文件后会自动刷新。</p>}
     {data?.profile?.path && <button className="stgw-outline-button" onClick={onOpenProfile}>打开完整学习档案</button>}
   </section>;
 }
 
 export const lessonNavigationCSS = `
-.stgw-document-access{display:flex;align-items:center;gap:12px;min-width:0;min-height:50px;padding:8px 24px;border-bottom:1px solid var(--stgw-line);background:var(--stgw-soft);flex-shrink:0}.stgw-access-label{font-size:10px;color:var(--stgw-faint);white-space:nowrap}.stgw-page-tabs{display:flex;gap:5px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:thin}.stgw-root .stgw-page-tabs button{flex-shrink:0;white-space:nowrap;font-size:12px;padding:7px 11px;border:1px solid transparent;border-radius:7px;color:var(--stgw-muted)}.stgw-root .stgw-page-tabs button[aria-pressed=true]{border-color:var(--stgw-line);background:var(--stgw-bg);color:var(--stgw-ink)}.stgw-course-picker{max-width:220px;min-width:0;background:var(--stgw-bg);color:var(--stgw-muted);border:1px solid var(--stgw-line);border-radius:7px;padding:6px 9px;font:12px system-ui;overflow:hidden;text-overflow:ellipsis}.stgw-lesson-heading{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}.stgw-lesson-heading .stgw-lesson-title{margin:5px 0!important}.stgw-progress-page{max-width:960px;margin:auto;padding:35px 40px 60px}.stgw-progress-page>small{color:var(--stgw-faint)}.stgw-progress-page>h1{font-size:25px;font-weight:550;margin:10px 0 20px}.stgw-progress-summary{padding:14px 17px;border:1px solid var(--stgw-line);border-radius:8px;color:var(--stgw-muted);font-size:13px}.stgw-progress-page .stgw-markdown{margin:24px 0}.stgw-root select:focus-visible{outline:2px solid var(--stgw-accent);outline-offset:2px}@media(max-width:700px){.stgw-document-access{padding:8px 14px;gap:7px;flex-wrap:wrap}.stgw-access-label{display:none}.stgw-course-picker{max-width:180px}.stgw-root .stgw-page-tabs button{font-size:11px;padding:6px 9px}.stgw-progress-page{padding:25px 22px 45px}}
+.stgw-document-access{display:flex;align-items:center;gap:12px;min-width:0;min-height:50px;padding:8px 24px;border-bottom:1px solid var(--stgw-line);background:var(--stgw-soft);flex-shrink:0}.stgw-access-label{font-size:10px;color:var(--stgw-faint);white-space:nowrap}.stgw-page-tabs{display:flex;gap:5px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:thin}.stgw-root .stgw-page-tabs button{flex-shrink:0;white-space:nowrap;font-size:12px;padding:7px 11px;border:1px solid transparent;border-radius:7px;color:var(--stgw-muted)}.stgw-root .stgw-page-tabs button[aria-pressed=true]{border-color:var(--stgw-line);background:var(--stgw-bg);color:var(--stgw-ink)}.stgw-tab-count{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;margin-left:5px;padding:0 5px;border-radius:999px;background:var(--stgw-soft);color:var(--stgw-muted);font-size:10px;font-weight:500;vertical-align:middle}.stgw-course-picker{max-width:220px;min-width:0;background:var(--stgw-bg);color:var(--stgw-muted);border:1px solid var(--stgw-line);border-radius:7px;padding:6px 9px;font:12px system-ui;overflow:hidden;text-overflow:ellipsis}.stgw-lesson-heading{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}.stgw-lesson-heading .stgw-lesson-title{margin:5px 0!important}.stgw-progress-page{max-width:960px;margin:auto;padding:35px 40px 60px}.stgw-progress-page>small{color:var(--stgw-faint)}.stgw-progress-page>h1{font-size:25px;font-weight:550;margin:10px 0 20px}.stgw-progress-summary{padding:14px 17px;border:1px solid var(--stgw-line);border-radius:8px;color:var(--stgw-muted);font-size:13px}.stgw-progress-page .stgw-markdown{margin:24px 0}.stgw-root select:focus-visible{outline:2px solid var(--stgw-accent);outline-offset:2px}@media(max-width:700px){.stgw-document-access{padding:8px 14px;gap:7px;flex-wrap:wrap}.stgw-access-label{display:none}.stgw-course-picker{max-width:180px}.stgw-root .stgw-page-tabs button{font-size:11px;padding:6px 9px}.stgw-progress-page{padding:25px 22px 45px}}
 
 .stgw-root .stgw-page-tabs .stgw-round-trigger{display:flex;align-self:center;align-items:center;gap:6px;min-height:28px;max-width:40%;padding:4px 8px;border:1px solid var(--stgw-line);border-radius:6px;background:var(--stgw-paper);font-size:11px;color:var(--stgw-muted)}
 .stgw-round-trigger span{min-width:0;overflow:hidden;text-overflow:ellipsis}.stgw-round-trigger svg{flex-shrink:0}

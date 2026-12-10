@@ -24,6 +24,11 @@ import { execFileSync } from 'node:child_process';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(join(HERE, '..'));
 const QUIET = process.argv.includes('--quiet');
+if (process.argv.includes('--root')) {
+  console.error('❌ scripts/check.mjs 只自检 skill 仓库自身，不接受 --root；校验学生学习工作区请运行：');
+  console.error('   node scripts/validate-state.mjs --root <工作区>');
+  process.exit(2);
+}
 const SKIP_DIRS = new Set(['node_modules', '.git', '.tmp-workspace', 'assets']); // checked by upstream sync and generated-project tests
 
 const problems = [];
@@ -174,7 +179,7 @@ for (const abs of files) {
     // 能校验的只有一件事，也正是我们真正关心的：**框架内部链接必须已被改写成文字**
     // （框架目录不会出现在学生工作区里，留成链接就是死链 —— GLM-5.2 实测踩过）。
     if (tplBase !== undefined) {
-      if (/^(协议|学科包|模板|示例|教程|docs)\//.test(p) || /(^|\/)(AGENTS|CLAUDE)\.(md|en\.md)$/.test(p)) {
+      if (/^(协议|学科包|模板|示例|教程|docs)\//.test(p) || /(^|\/)(AGENTS|CLAUDE)\.(md|en\.md)$/.test(p) || /(^|\/)[^/]*模板\.md$/.test(p)) {
         problems.push(`${r}: 模板里的框架链接未被改写（复制进工作区会成死链）→ ${target}`);
       }
       continue;

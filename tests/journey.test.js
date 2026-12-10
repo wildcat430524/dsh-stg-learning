@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import { deriveJourney, deriveOpeningPlan, normalizeSetup, readSetup, saveSetup } from '../src/workbench/journey-model.js';
+import { deriveJourney, deriveOpeningPlan, extraWorkspaceDocuments, isScaffoldDocument, normalizeSetup, readSetup, saveSetup, shouldEnterWorkbench } from '../src/workbench/journey-model.js';
 import { createMentorDraftMailbox } from '../src/mentor-drafts.js';
 import { buildMentorDraft, createMentorCoordinator, STG_PERSONA } from '../src/native-protocol.js';
 import { CLARIFY_START_NOTE, DIRECT_START_NOTE, EMPTY_DIRECT_NOTE, SAVED_OPENING_STALE, SAVED_RESTART_EMPTY, SAVED_RESTART_HINT, clarifyStartDirection, directStartDirection } from '../src/start-guidance.js';
@@ -114,6 +114,44 @@ test('a workspace initialization conversation continues into the first course in
   const coordinator = createMentorCoordinator({ api: { state: async () => ({ revision: 0, courseSessions: { _workspace: 'initial' } }), updateState: async value => { patch = value; } }, getWorkspace: () => workspace, getSessions: () => sessions, create: () => assert.fail('must reuse initialization session'), retain: () => ({ ready: Promise.resolve(), release() {} }) });
   assert.equal((await coordinator.acquire({ workspaceId: 'w', courseId: 'math/1' })).id, 'initial');
   assert.equal(patch.patch.courseSessions['math/1'], 'initial');
+});
+test('after the first message is sent, learning enters the workbench directly even before Lesson 1 exists', () => {
+  const fresh = deriveJourney({ tree: { children: [{ type: 'file', path: '我的学习/00-学习档案.md' }] }, courses: [], state: { revision: 0 } });
+  // Unsent draft or brand-new space stays on kickoff/resume so the learner can edit or switch topics.
+  assert.equal(shouldEnterWorkbench({ journey: fresh, hasStartedSession: false, pane: 'conversation' }), false);
+  assert.equal(shouldEnterWorkbench({ journey: fresh, hasStartedSession: false, pane: 'documents' }), false);
+  // Once the first message has been sent, enter the dual-pane workbench immediately (showing the empty canvas).
+  assert.equal(shouldEnterWorkbench({ journey: fresh, hasStartedSession: true, pane: 'conversation' }), true);
+  assert.equal(shouldEnterWorkbench({ journey: fresh, hasStartedSession: true, pane: 'documents' }), true);
+  // Existing courses always enter directly; placement/route records allow documents pane.
+  const withCourse = deriveJourney({ courses: [{ id: 'c1', guidePath: '我的学习/学科/数学/01/01_教学引导.md' }] });
+  assert.equal(shouldEnterWorkbench({ journey: withCourse, hasStartedSession: false, pane: 'conversation' }), true);
+  const withRoute = deriveJourney({ tree: { children: [{ type: 'file', path: '我的学习/学科/数学/00-课程路线.md' }] }, courses: [] });
+  assert.equal(shouldEnterWorkbench({ journey: withRoute, hasStartedSession: false, pane: 'documents' }), true);
+});
+test('scaffold template files are distinguished from tutor handouts and notes', () => {
+  assert.equal(isScaffoldDocument('我的学习/00-学习档案.md'), true);
+  assert.equal(isScaffoldDocument('我的学习/我的规则.md'), true);
+  assert.equal(isScaffoldDocument('资料/README.md'), true);
+  assert.equal(isScaffoldDocument('我的学习/讲义/圆锥曲线_核心讲义.md'), false);
+  const docs = extraWorkspaceDocuments({
+    type: 'directory',
+    children: [
+      { type: 'file', path: '我的学习/00-学习档案.md', readable: true },
+      { type: 'file', path: '我的学习/README.md', readable: true },
+      { type: 'file', path: '我的学习/讲义/圆锥曲线_核心讲义.md', readable: true },
+    ],
+  });
+  assert.deepEqual(docs.map(d => d.path), ['我的学习/讲义/圆锥曲线_核心讲义.md']);
+});
+test('empty-workbench prompt intents stage editable protocol requests without auto-sending', () => {
+  const lessonDraft = buildMentorDraft({ intent: 'start_lesson' });
+  assert.match(lessonDraft, /第一课/);
+  assert.match(lessonDraft, /教学引导/);
+  assert.match(lessonDraft, /学生回答/);
+  const practiceDraft = buildMentorDraft({ intent: 'start_practice' });
+  assert.match(practiceDraft, /1–3 题/);
+  assert.match(practiceDraft, /学生回答/);
 });
 test('bundled teaching Skill keeps clarification, per-round guides and evidence-based grading', async () => {
   const root = new URL('../skills/stg-mentor/', import.meta.url);

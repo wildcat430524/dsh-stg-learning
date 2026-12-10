@@ -22,6 +22,43 @@ export function saveSetup(storage, workspaceId, value) {
   try { storage?.setItem(setupKey(workspaceId), JSON.stringify(normalizeSetup(value))); } catch { /* Optional UI draft only. */ }
 }
 
+const SCAFFOLD_FILES = new Set([
+  '我的学习/00-学习档案.md',
+  '00-学习档案.md',
+  '我的学习/README.md',
+  '我的学习/我的规则.md',
+  '我的学习/我的规则.en.md',
+  '资料/README.md',
+]);
+
+/** Boilerplate template files created by workspace initialization, never real lessons. */
+export function isScaffoldDocument(relativePath) {
+  if (typeof relativePath !== 'string') return false;
+  const normalized = relativePath.replace(/\\/g, '/').replace(/^\.\//, '');
+  return SCAFFOLD_FILES.has(normalized);
+}
+
+/** Non-scaffold readable documents (e.g. tutor handouts, placement, route notes). */
+export function extraWorkspaceDocuments(tree) {
+  return flattenFiles(tree).filter(file => !isScaffoldDocument(file.path));
+}
+
+/**
+ * Decide whether the learning space should enter the dual-pane Workbench
+ * directly (document canvas + side teacher) instead of the kickoff welcome.
+ *
+ * Once the learner has sent at least their first message (`hasStartedSession`)
+ * or a course already exists, entering learning (or clicking "学习内容") goes
+ * straight into the Workbench — showing a designed empty canvas until the
+ * teacher publishes Lesson 1. Unsent drafts (`hasStartedSession === false`)
+ * stay on the kickoff/resume screen so the learner can edit or switch topics.
+ */
+export function shouldEnterWorkbench({ journey, hasStartedSession = false, pane = 'conversation' } = {}) {
+  if (journey?.course) return true;
+  if (hasStartedSession === true) return true;
+  return Boolean(journey?.phase && journey.phase !== 'clarify' && pane === 'documents');
+}
+
 /** File existence describes available evidence, never successful completion. */
 export function deriveJourney(overview) {
   const courses = normalizeCourses(overview?.courses);

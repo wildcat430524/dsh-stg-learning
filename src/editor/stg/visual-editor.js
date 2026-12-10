@@ -59,6 +59,10 @@ export function createVisualEditor(element,content,onChange,options={}){
     renderMarkdown(node){return node.attrs.source;},
     addNodeView(){return ({node})=>{
       const dom=document.createElement('div');dom.className='visual-preserved markdown-body';dom.contentEditable='false';dom.dataset.preservedBlock='';
+      if(typeof options.renderPreserved==='function'){
+        const custom=options.renderPreserved(node.attrs.source,dom);
+        if(custom)return {dom,ignoreMutation:()=>true,destroy:typeof custom==='function'?custom:undefined};
+      }
       const preview=document.createElement('div');preview.className='visual-preserved-preview';
       preview.innerHTML=DOMPurify.sanitize(node.attrs.preview,{ADD_TAGS:['annotation','semantics'],ADD_ATTR:['encoding'],ALLOW_UNKNOWN_PROTOCOLS:true});
       dom.append(preview);

@@ -55,6 +55,16 @@ export function courseLocation(course) {
   return { path: asText(course?.guidePath) || asText(course?.rounds?.[0]?.path) || asText(course?.answerPath), view: 'read', roundId: '' };
 }
 
+const SCAFFOLD_DOCUMENT_PATHS = new Set([
+  '我的学习/00-学习档案.md',
+  '00-学习档案.md',
+  '我的学习/README.md',
+  '我的学习/我的规则.md',
+  '我的学习/我的规则.en.md',
+  '资料/README.md',
+]);
+const isScaffoldPath = value => SCAFFOLD_DOCUMENT_PATHS.has(asText(value).replace(/\\/g, '/').replace(/^\.\//, ''));
+
 export function initialLocation(data) {
   const courses = normalizeCourses(data?.courses), files = flattenFiles(data?.tree), current = data?.current || {}, state = data?.state || {};
   const course = courses.find(c => c.id === current.courseId) || courses.find(c => c.id === state.lastCourseId) || courses[0] || null;
@@ -62,6 +72,10 @@ export function initialLocation(data) {
   const exists = path => !!path && (available.has(path) || files.some(file => file.path === path));
   if (!course) {
     const saved = asText(state.lastDocumentPath);
+    const hasScaffold = Boolean(data?.profile?.path) || files.some(file => isScaffoldPath(file.path));
+    if (hasScaffold) {
+      return { courseId: '', path: exists(saved) && !isScaffoldPath(saved) ? saved : '', view: 'read', roundId: '' };
+    }
     return { courseId: '', path: exists(saved) ? saved : files[0]?.path || '', view: VIEWS.includes(state.lastView) ? state.lastView : 'read', roundId: '' };
   }
   // The host resolves the real current round from the learning profile; this
@@ -82,18 +96,31 @@ export function currentQuestions(snapshot) {
   const valid = input.filter(q => q && (typeof q.id === 'string' || typeof q.id === 'number') && !ids.has(String(q.id)) && ids.add(String(q.id)) && typeof q.prompt === 'string');
   return valid.length === input.length ? valid.map(q => ({ ...q, id: String(q.id), title: asText(q.title) || `问题 ${q.number || ''}`, answer: { value: asText(q.answer?.value), kind: asText(q.answer?.kind) } })) : [];
 }
+/**
+ * The latest saved answer of one current question. The answer field starts
+ * from it, so text equal to it is not an unsaved change and is never appended
+ * a second time.
+ */
+/** Answers that carry something the document does not have yet. */
+export function pendingAnswers(answers, snapshot) {
+  const saved = new Map(currentQuestions(snapshot).map(q => [q.id, q.answer.value.trim()]));
+  return Object.entries(answers || {}).filter(([id, text]) => typeof text === 'string' && text.trim() && text.trim() !== (saved.get(id) ?? ''));
+}
 export function answersToSave(answers, snapshot) {
   const questions = currentQuestions(snapshot), valid = new Set(questions.map(q => q.id));
-  const submitted = Object.entries(answers || {}).filter(([, text]) => typeof text === 'string' && text.trim()).map(([id, text]) => ({ id, text }));
-  if (!submitted.length) throw Error('请先填写至少一道题的回答。');
-  if (!questions.length || submitted.some(a => !valid.has(a.id))) throw Error('题目或轮次已变化。请先查看最新题目，原草稿已保留。');
+  const filled = Object.entries(answers || {}).filter(([, text]) => typeof text === 'string' && text.trim()).map(([id, text]) => ({ id, text }));
+  if (!filled.length) throw Error('请先填写至少一道题的回答。');
+  if (!questions.length || filled.some(a => !valid.has(a.id))) throw Error('题目或轮次已变化。请先查看最新题目，原草稿已保留。');
+  const changed = new Set(pendingAnswers(answers, snapshot).map(([id]) => id));
+  const submitted = filled.filter(a => changed.has(a.id));
+  if (!submitted.length) throw Error('回答和已保存的内容一样，不需要再次保存。');
   return submitted;
 }
 export function newDocumentEntry(snapshot) {
   return { snapshot, content: asText(snapshot?.content), answers: {}, orphanAnswers: [], saving: false, error: '', recovery: null };
 }
 export function hasChanges(entry) {
-  return !!entry && (entry.content !== entry.snapshot?.content || Object.values(entry.answers || {}).some(text => typeof text === 'string' && text.trim()) || !!entry.orphanAnswers?.length);
+  return !!entry && (entry.content !== entry.snapshot?.content || pendingAnswers(entry.answers, entry.snapshot).length > 0 || !!entry.orphanAnswers?.length);
 }
 // A save acknowledges only its captured payload. Typing during an in-flight save
 // must survive, including when the user has already navigated to another file.
@@ -106,6 +133,8 @@ export function acceptSave(entry, request, snapshot) {
   for (const [id, text] of Object.entries(pending)) {
     if (typeof text !== 'string' || !text.trim()) continue;
     const original = oldQuestions.find(q => q.id === id);
+    // Text that only mirrors the saved answer holds nothing to recover.
+    if (original && text.trim() === original.answer.value.trim()) continue;
     const matches = original ? nextQuestions.filter(q => identity(q) === identity(original)) : [];
     if (matches.length === 1 && !Object.hasOwn(answers, matches[0].id)) answers[matches[0].id] = text;
     else orphanAnswers.push({ title: original?.title || `问题 ${id}`, round: asText(original?.round), text });

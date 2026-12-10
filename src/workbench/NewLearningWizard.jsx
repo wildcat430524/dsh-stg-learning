@@ -1,4 +1,5 @@
 import { experienceCSS } from './experience-style.js';
+import { studioThemeCSS } from './studio-theme.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { Icon } from './Navigation.jsx';
 import { operationId } from './model.js';
@@ -78,7 +79,7 @@ export function NewLearningWizard({ api, onCancel, onReady }) {
   }
 
   return <section className="stgw-onboarding" aria-labelledby="stgw-onboarding-title" aria-busy={pending}>
-    <style>{newLearningCSS}{experienceCSS}</style>
+    <style>{newLearningCSS}{experienceCSS}{studioThemeCSS}</style>
     <div className="stgw-onboarding-shell">
       <header className="stgw-onboarding-top">
         <div className="stgw-onboarding-brand">

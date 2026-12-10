@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { Icon } from './Navigation.jsx';
 import { clampPanelOffset, floatReserve, layoutOffset, panelGeometry, readTeacherLayout, readTeacherSize, resizePanel, LAYOUT_KEY, SIZE_KEY } from './teacher-geometry.js';
 import { createPanelMorph, watchReducedMotion } from './teacher-morph.js';
+import { studioThemeCSS } from './studio-theme.js';
 
 export function TeacherWelcome() {
   return <div className="stgt-welcome"><span className="stgt-welcome-mark" aria-hidden="true"><Icon name="chat" size={24}/></span><h2>哪里还没想明白？</h2><p>选中一句话问我，<br/>或者直接说说你的想法。</p></div>;
@@ -17,7 +18,7 @@ function storage() { try { return globalThis.localStorage; } catch { return unde
  * its composer and its draft survive the move. Dragging (float, wide) writes
  * the offset directly and cancels any running morph so it tracks the pointer.
  */
-export function TeacherFrame({ children, open, teacher, onClose, onExpand, error, notice, sessionControl, demo = false }) {
+export function TeacherFrame({ children, open, teacher, onClose, onExpand, error, notice, sessionControl, branchBanner = null, onOpenMap = null, onOpenRetell = null, demo = false }) {
   const [layout, setLayout] = useState(() => readTeacherLayout(storage()));
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const frame = useRef(null), card = useRef(null), reading = useRef(null), morph = useRef(null);
@@ -186,12 +187,30 @@ export function TeacherFrame({ children, open, teacher, onClose, onExpand, error
     applySize(resizePanel(currentRect(), 'sw', -dx, dy, { width: frame.current.clientWidth, height: frame.current.clientHeight })); saveSize();
   }
   return <div ref={frame} className="stgt-frame" data-teacher-open={open || undefined} data-teacher-layout={layout}>
-    <style>{teacherFrameCSS}</style><div className="stgt-reading" ref={reading}>{children}</div>
+    <style>{teacherFrameCSS}{studioThemeCSS}</style><div className="stgt-reading" ref={reading}>{children}</div>
     {open && <aside ref={card} className="stgt-teacher" aria-label="身边的老师" data-wide="true" data-morph="instant" style={{ transform: `translate(${position.x}px,${position.y}px)` }}>
       <header className="stgt-header" tabIndex={layout === 'float' ? 0 : undefined} aria-label={layout === 'float' ? '拖动老师窗口，方向键微调，Home复位' : undefined} onPointerDown={startDrag} onPointerMove={dragMove} onPointerUp={stopDrag} onPointerCancel={stopDrag} onLostPointerCapture={stopDrag} onKeyDown={keyboardMove}>
         <div className="stgt-identity">{sessionControl || <><Icon name="chat" size={18}/><strong>老师</strong></>}{demo && <span className="stgt-caption">预览</span>}</div>
-        <div className="stgt-window-actions"><button aria-label={layout === 'float' ? '固定到侧边' : '切换为浮窗'} title={layout === 'float' ? '固定到侧边' : '切换为浮窗'} aria-pressed={layout === 'split'} onClick={changeLayout}>{layout === 'float' ? <Icon name="panel" size={17}/> : <WindowActionIcon floating/>}</button>{onExpand && <button aria-label="回到 DSH 主对话" title="回到 DSH 主对话" onClick={onExpand}><WindowActionIcon/></button>}<button aria-label="收起老师" title="收起老师，保留草稿" onClick={onClose}><Icon name="close" size={17}/></button></div>
-      </header>{error && <p className="stgt-error" role="alert">{error}</p>}{notice && <p className="stgt-notice" role="status">{notice}</p>}<div className="stgt-chat">{teacher}</div>{demo && <div className="stgt-footnote">未连接模型 · 仅预览交互</div>}
+        <div className="stgt-window-actions">
+          {onOpenRetell && <button type="button" aria-label="发起闭卷复述" title="合上原文，闭卷复述检验理解" onClick={onOpenRetell}><Icon name="retell" size={16}/></button>}
+          {onOpenMap && <button type="button" aria-label="打开理解地图" title="查看对话树状理解地图" onClick={onOpenMap}><Icon name="map" size={16}/></button>}
+          <button aria-label={layout === 'float' ? '固定到侧边' : '切换为浮窗'} title={layout === 'float' ? '固定到侧边' : '切换为浮窗'} aria-pressed={layout === 'split'} onClick={changeLayout}>{layout === 'float' ? <Icon name="panel" size={17}/> : <WindowActionIcon floating/>}</button>
+          {onExpand && <button aria-label="回到 DSH 主对话" title="回到 DSH 主对话" onClick={onExpand}><WindowActionIcon/></button>}
+          <button aria-label="收起老师" title="收起老师，保留草稿" onClick={onClose}><Icon name="close" size={17}/></button>
+        </div>
+      </header>
+      {branchBanner && <div className="stgt-branch-bar" data-kind={branchBanner.kind || 'branch'}>
+        {branchBanner.onBack && <button type="button" className="stgt-branch-back" onClick={branchBanner.onBack} title={branchBanner.parentLabel ? `回到「${branchBanner.parentLabel}」` : '回到主干'}>
+          <Icon name="back" size={13}/><span>{branchBanner.backLabel || '回到主干'}</span>
+        </button>}
+        <span className="stgt-branch-sep" aria-hidden="true">/</span>
+        <span className="stgt-branch-pill">{branchBanner.kind === 'retell' ? '复述' : '支线'}</span>
+        {branchBanner.anchorText && <span className="stgt-branch-anchor" title={branchBanner.anchorText}>{branchBanner.anchorText}</span>}
+        {branchBanner.onCycleColor && <button type="button" className="stgt-branch-color" aria-label="切换支线颜色标记" title="切换支线颜色标记" onClick={branchBanner.onCycleColor}>
+          <span className="stgt-branch-dot" style={branchBanner.dotColor ? { background: branchBanner.dotColor } : undefined}/>
+        </button>}
+      </div>}
+      {error && <p className="stgt-error" role="alert">{error}</p>}{notice && <p className="stgt-notice" role="status">{notice}</p>}<div className="stgt-chat">{teacher}</div>{demo && <div className="stgt-footnote">未连接模型 · 仅预览交互</div>}
       {layout === 'float' && ['n','e','s','w','ne','nw','se','sw'].map(direction => <div key={direction} className={`stgt-resize stgt-resize-${direction}`} role={direction === 'se' ? 'button' : undefined} tabIndex={direction === 'se' ? 0 : undefined} aria-label={direction === 'se' ? '调整老师窗口大小，方向键调整宽高' : undefined} aria-hidden={direction !== 'se' ? true : undefined} title={direction === 'se' ? '拖动调整大小，方向键调整宽高' : undefined} onPointerDown={event => startResize(event, direction)} onPointerMove={resizeMove} onPointerUp={stopResize} onPointerCancel={stopResize} onLostPointerCapture={stopResize} onKeyDown={keyboardResize}/>)}
     </aside>}
   </div>;
@@ -201,6 +220,7 @@ export const teacherFrameCSS = `
 .stgt-reading{grid-column:1;grid-row:1;height:100%;min-height:0;min-width:0;overflow:hidden}
 .stgt-reading[data-float-reserve] :is(.stgw-scroll,.stgj-welcome-scroll){padding-right:var(--stgt-float-reserve);box-sizing:border-box}
 .stgt-reading[data-float-reserve] :is(.stgw-header,.stgw-document-access,.stgw-main-tools,.stgj-header){padding-right:calc(var(--stgt-float-reserve) + 16px)}
+.stgt-reading[data-float-reserve] .stgw-note{margin-right:calc(var(--stgt-float-reserve) + 24px)}
 .stgt-teacher{position:absolute;left:0;top:0;z-index:30;display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--teacher-paper);overflow:hidden;border:1px solid var(--teacher-line);box-sizing:border-box;border-radius:16px;box-shadow:0 12px 40px #18283f14,0 2px 8px #18283f08}
 .stgt-teacher{container-type:size;container-name:teacher;border-radius:14px;box-shadow:0 16px 48px #18283f1a,0 2px 6px #18283f0a}
 .stgt-teacher[data-morph=animating]{will-change:left,top,width,height}
@@ -227,7 +247,17 @@ export const teacherFrameCSS = `
    white. The docked teacher shares the outer surface, so the two columns read as
    one workspace instead of two unrelated applications. */
 .stgt-frame .stgw-scroll{background:var(--stgw-canvas,#f7f8fa)}.stgt-frame :is(.stgw-content,.stgw-progress-page){max-width:896px;margin:18px auto;width:100%;box-sizing:border-box;padding:clamp(24px,2.8vw,34px) clamp(24px,4.4vw,68px) 56px}.stgt-frame .stgw-lesson-title{font-size:15px;font-weight:500;letter-spacing:0}.stgt-frame .stgw-main-tools{background:var(--stgw-paper,#fff);border-bottom-color:var(--stgw-line,#e6e9ef)}
-.stgw-selection.stgt-selection{position:fixed;left:0;top:0;bottom:auto;transform:none;margin:0;z-index:80;display:flex;gap:0;padding:4px;border:1px solid var(--teacher-line);background:var(--teacher-paper);border-radius:9px;box-shadow:0 6px 24px #25365b18;width:auto;max-width:calc(100vw - 20px);white-space:nowrap}.stgt-selection[data-placed=false],.stgt-selection[data-hidden=true]{visibility:hidden;pointer-events:none}.stgt-selection button{min-height:32px;padding:6px 10px;border-radius:6px;max-width:none}.stgt-selection button:nth-child(2){color:var(--teacher-accent);background:var(--teacher-wash)}.stgt-selection button:last-child{border:0;padding:5px}.stgt-selection-status{font-size:11px;color:var(--teacher-muted);padding:0 6px}
+.stgt-branch-bar{display:flex;align-items:center;gap:8px;min-height:34px;padding:4px 12px 4px 10px;border-bottom:1px solid color-mix(in srgb,var(--teacher-line) 72%,transparent);background:color-mix(in srgb,var(--teacher-accent) 6%,var(--teacher-paper));font-size:11.5px;color:var(--teacher-muted);flex-shrink:0}
+.stgt-branch-bar[data-kind=retell]{background:color-mix(in srgb,var(--stg-warn,#a56422) 8%,var(--teacher-paper))}
+.stgt-branch-back{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border:1px solid color-mix(in srgb,var(--teacher-accent) 28%,var(--teacher-line));border-radius:7px;background:var(--teacher-paper);color:var(--teacher-ink);font:500 11.5px/1.2 inherit;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.stgt-branch-back:hover{border-color:var(--teacher-accent);color:var(--teacher-accent)}
+.stgt-branch-back:focus-visible,.stgt-branch-color:focus-visible{outline:2px solid var(--teacher-accent);outline-offset:1px}
+.stgt-branch-pill{padding:1px 6px;border-radius:999px;font-size:10px;font-weight:600;background:color-mix(in srgb,var(--teacher-accent) 14%,transparent);color:var(--teacher-accent);flex-shrink:0}
+.stgt-branch-bar[data-kind=retell] .stgt-branch-pill{background:color-mix(in srgb,#a06921 15%,transparent);color:#935c16}
+.stgt-branch-anchor{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--teacher-muted)}
+.stgt-branch-color{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:1px solid var(--teacher-line);border-radius:999px;background:var(--teacher-paper);cursor:pointer;flex-shrink:0}
+.stgt-branch-dot{width:10px;height:10px;border-radius:999px;background:var(--teacher-line);border:1px solid color-mix(in srgb,var(--teacher-ink) 18%,transparent)}
+.stgw-selection.stgt-selection{position:fixed;left:0;top:0;bottom:auto;transform:none;margin:0;z-index:80;display:flex;align-items:center;gap:2px;padding:4px;border:1px solid var(--teacher-line);background:var(--teacher-paper);border-radius:9px;box-shadow:0 6px 24px #25365b18;width:auto;max-width:calc(100vw - 20px);white-space:nowrap}.stgt-selection[data-placed=false],.stgt-selection[data-hidden=true]{visibility:hidden;pointer-events:none}.stgt-selection button{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:6px 10px;border-radius:6px;max-width:none}.stgt-selection button:nth-child(2){color:var(--teacher-accent);background:var(--teacher-wash)}.stgt-selection button.stgt-selection-branch{color:var(--teacher-ink);background:color-mix(in srgb,var(--teacher-accent) 5%,transparent)}.stgt-selection button.stgt-selection-branch:hover{background:color-mix(in srgb,var(--teacher-accent) 11%,transparent);color:var(--teacher-accent)}.stgt-selection button:last-child{border:0;padding:5px}.stgt-selection-status{font-size:11px;color:var(--teacher-muted);padding:0 6px}
 @media(max-width:900px){.stgt-frame[data-teacher-open]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(210px,1fr) minmax(280px,43%)}.stgt-frame[data-teacher-open][data-teacher-layout=float] .stgt-reading{width:100%}.stgt-frame[data-teacher-open] .stgt-teacher{position:relative!important;left:0!important;top:0!important;width:auto!important;height:auto!important;grid-column:1;grid-row:2;min-height:0;max-height:none;transform:none!important;border-radius:14px 14px 0 0;border-width:1px 0 0;box-shadow:0 -5px 20px #18283f08}.stgt-header{height:44px;min-height:44px}.stgt-frame[data-teacher-layout=float] .stgt-header{cursor:default}.stgt-frame .stgj-header{height:42px;min-height:42px}.stgt-welcome{padding:18px 20px}.stgt-welcome h2{font-size:18px}.stgt-welcome-mark{display:none}.stgt-preview-chat{padding-inline:12px}.stgt-composer textarea{height:62px}.stgt-composer{padding:10px 12px 6px}.stgt-footnote{padding-bottom:6px}}
 @container teacher (max-height:520px){
  .stgt-welcome{padding:16px 20px 12px;min-height:64px;font-size:12px;line-height:1.65}.stgt-welcome-mark{display:none}.stgt-welcome h2{font-size:17px;line-height:1.5;margin-bottom:6px}.stgt-welcome br{display:none}

@@ -15,7 +15,7 @@ test('engines.dsh exactly matches the verified host list and admits prereleases'
   // The host evaluates ranges with includePrerelease, so an unlisted
   // prerelease must stay outside the claim instead of being swept in by a
   // caret/`>=` range.
-  for (const version of ['0.2.0-alpha.1', '0.2.0-rc.1', '0.2.0-rc.2', '0.2.1-alpha.5', '0.2.1-rc.6', '0.2.1', '0.2.2-rc.2', '0.1.7-rc.2', '0.3.0']) {
+  for (const version of ['0.2.0-alpha.1', '0.2.0-rc.1', '0.2.0-rc.2', '0.2.1-alpha.5', '0.2.1-rc.6', '0.2.1', '0.2.2-alpha.3', '0.2.2-rc.6', '0.1.7-rc.2', '0.3.0']) {
     assert.equal(semver.satisfies(version, manifest.engines.dsh, { includePrerelease: true }), false, `${version} must not be claimed`);
   }
 });

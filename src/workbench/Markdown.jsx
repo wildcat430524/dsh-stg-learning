@@ -1,4 +1,4 @@
-import React, { useId, useMemo } from 'react';
+import React, { useEffect, useId, useMemo } from 'react';
 import MarkdownIt from 'markdown-it';
 import DOMPurify from 'dompurify';
 import katex from 'katex';
@@ -12,6 +12,8 @@ import css from 'highlight.js/lib/languages/css';
 import xml from 'highlight.js/lib/languages/xml';
 import { localDocumentPath } from './model.js';
 import { studyMarkers } from './study-markers.js';
+import { splitTeachingVisuals } from '../teaching-visual.js';
+import { TeachingVisualCard, ensureTeachingVisualsStyle } from './TeachingVisuals.jsx';
 
 for (const [name, language] of Object.entries({ javascript, typescript, python, json, bash, css, xml })) hljs.registerLanguage(name, language);
 const md = new MarkdownIt({ html: false, linkify: true, typographer: false, highlight(code, language) {
@@ -78,12 +80,21 @@ export function Markdown({ content = '', path = '', workspaceId = '', onOpenDocu
   const id = useId().replace(/:/g, '');
   const result = useMemo(() => {
     try {
-      const html = md.render(typeof content === 'string' ? content : '', { path, workspaceId, id, slugs: new Map() });
-      return { html: DOMPurify.sanitize(html, { USE_PROFILES: { html: true, mathMl: true }, ADD_ATTR: ['target'], FORBID_TAGS: ['style', 'form', 'input', 'button', 'iframe', 'object'], FORBID_ATTR: ['style'] }) };
+      const parts = splitTeachingVisuals(typeof content === 'string' ? content : '');
+      const hasVisuals = parts.some(part => part.kind === 'visual');
+      const rendered = parts.map(part => {
+        if (part.kind === 'visual') return part;
+        const html = md.render(part.text, { path, workspaceId, id, slugs: new Map() });
+        return { kind: 'markdown', html: DOMPurify.sanitize(html, { USE_PROFILES: { html: true, mathMl: true }, ADD_ATTR: ['target'], FORBID_TAGS: ['style', 'form', 'input', 'button', 'iframe', 'object'], FORBID_ATTR: ['style'] }) };
+      });
+      return { parts: rendered, hasVisuals };
     } catch { return { error: true }; }
   }, [content, path, workspaceId, id]);
+  useEffect(() => {
+    if (result.hasVisuals) ensureTeachingVisualsStyle();
+  }, [result.hasVisuals]);
   if (result.error) return <div className="stgw-render-fallback"><p role="status">此段内容无法排版，以下保留完整原文。</p><pre>{content}</pre></div>;
-  return <div className={`stgw-markdown ${className}`} onClick={event => {
+  const handleLinkClick = event => {
     const anchor = event.target.closest?.('a');
     if (!anchor || !event.currentTarget.contains(anchor)) return;
     const local = anchor.getAttribute('data-stgw-path');
@@ -93,7 +104,15 @@ export function Markdown({ content = '', path = '', workspaceId = '', onOpenDocu
       const target = [...event.currentTarget.querySelectorAll('[id]')].find(node => node.id === anchor.getAttribute('href').slice(1));
       target?.scrollIntoView({ block: 'start', behavior: 'auto' });
     }
-  }} dangerouslySetInnerHTML={{ __html: result.html }} />;
+  };
+  if (!result.hasVisuals) {
+    return <div className={`stgw-markdown ${className}`} onClick={handleLinkClick} dangerouslySetInnerHTML={{ __html: result.parts[0]?.html || '' }} />;
+  }
+  return <div className={`stgw-markdown ${className}`} onClick={handleLinkClick}>
+    {result.parts.map((part, index) => part.kind === 'visual'
+      ? <TeachingVisualCard key={`v:${index}`} data={part.data} identity={`md:${path}:${index}:`}/>
+      : <div key={`m:${index}`} dangerouslySetInnerHTML={{ __html: part.html }}/>)}
+  </div>;
 }
 
 export class SectionBoundary extends React.Component {

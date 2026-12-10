@@ -4,18 +4,18 @@
 
 <h1>STG Learning Workbench</h1>
 
-<p><strong>Native DeepSeek Harness (DSH) plugin for StepsToGreat: read lessons, highlight-to-ask your tutor, save original answers per round, and review past feedback in one workspace.</strong></p>
+<p><strong>Native DeepSeek Harness (DSH) plugin for StepsToGreat: read lessons, highlight-to-ask your tutor, build interactive mental models, save original answers per round, and evaluate right inside the study page.</strong></p>
 
 <p>
   <a href="https://github.com/wildcat430524/dsh-stg-learning/releases/latest"><img src="https://img.shields.io/github/v/release/wildcat430524/dsh-stg-learning?style=flat-square&label=release&color=148A80" alt="GitHub Release"></a>
   <a href="https://github.com/wildcat430524/dsh-stg-learning/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/wildcat430524/dsh-stg-learning/ci.yml?branch=main&style=flat-square&label=CI%20verify" alt="CI verify"></a>
   <a href="https://github.com/wildcat430524/dsh-stg-learning/releases"><img src="https://img.shields.io/github/downloads/wildcat430524/dsh-stg-learning/total?style=flat-square&color=2563EB" alt="Downloads"></a>
-  <img src="https://img.shields.io/badge/DSH-0.2.1%20%7C%200.2.2--rc.3-0F766E?style=flat-square" alt="DSH Compatibility">
+  <img src="https://img.shields.io/badge/DSH-0.2.1%20%7C%200.2.2--rc.5-0F766E?style=flat-square" alt="DSH Compatibility">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-4B5563?style=flat-square" alt="MIT License"></a>
 </p>
 
 <p>
-  <strong><a href="https://github.com/wildcat430524/dsh-stg-learning/releases/latest">Download Plugin (.tgz, v0.5.19)</a></strong> ·
+  <strong><a href="https://github.com/wildcat430524/dsh-stg-learning/releases/latest">Download Plugin (.tgz, v0.5.23)</a></strong> ·
   <a href="#native-study-flow">Study Flow</a> ·
   <a href="#feature-gallery">Screenshots</a> ·
   <a href="#install-and-start-learning">Install</a> ·
@@ -29,9 +29,9 @@
 
 ---
 
-**Study StepsToGreat courses natively inside DeepSeek Harness (DSH).** Pick your learning space in the sidebar, read and answer round-by-round in the center workbench, and talk to your tutor in DSH's native session pane—all lessons, original answers, and assessments stay as plain Markdown inside your local study folder.
+**Study StepsToGreat courses natively inside DeepSeek Harness (DSH).** Pick your learning space in the sidebar, read and answer round-by-round in the center workbench, and talk to your tutor in DSH's native session pane—all lessons, original answers, assessments, and bookmarked mental models stay inside your local study folder.
 
-> **[v0.5.19](https://github.com/wildcat430524/dsh-stg-learning/releases/tag/v0.5.19)** bundles **Steps2Great Skill 1.3.0** and passes 241 unit tests plus 40 isolated host checks against DSH 0.2.2-rc.3 (compatible with DSH 0.2.1-rc.1–rc.5 and 0.2.2-rc.1/rc.3). See [v0.5.19 release notes](docs/releases/v0.5.19.md) and [VERIFICATION.md](VERIFICATION.md).
+> **[v0.5.23](https://github.com/wildcat430524/dsh-stg-learning/releases/tag/v0.5.23)** bundles **Steps2Great Skill 1.3.1** (mental-model-first tutoring & visual diagram guidelines) and passes **265 unit tests**, **40 isolated browser checks**, and **40 native host checks against DSH 0.2.2-rc.5** (compatible with DSH `0.2.1-rc.1–rc.5` and `0.2.2-rc.1–rc.5`). See [v0.5.23 release notes](docs/releases/v0.5.23.md) and [VERIFICATION.md](VERIFICATION.md).
 
 ---
 
@@ -45,8 +45,10 @@
   </picture>
 </p>
 
-- **Zero hidden messages**: kickoff prompts, highlighted quotes, and evaluation requests are always placed into the DSH composer as drafts for you to review and send.
-- **On-demand context**: the bundled tutoring Skill routes ordinary Q&A, hints, formal grading, and resuming separately while preserving every raw answer and revision.
+- **In-page evaluation & zero hidden messages**: kickoff prompts, highlighted quotes, and evaluation requests are staged as readable plain-text locators in the DSH composer for you to review and send. Requesting evaluation keeps you on the active round and opens the docked tutor pane beside your answers, replacing untouched unsent requests instead of stacking them.
+- **Interactive diagrams, Inquiry Map & Blind Retell**: ships a deterministic declarative diagram compiler (5 layouts, step-by-step walkthroughs, zoom lightbox, and forgiving JSON/SVG repair) plus automatic Mermaid `flowchart`/`sequenceDiagram` rendering, a shared Mental Models library (`.stg-desk/mental-models.json`), branching deep-dive Inquiry Map, and side-by-side Blind Retell diagnostics.
+- **Continuity across reading & answering**: remembers scroll positions per document and round start without skipping lesson explanations; pre-fills saved answers for direct revision with one-click undo (new saves append while preserving original attempts); enters a guided dual-pane empty workbench right after your first kickoff message.
+- **On-demand context**: the bundled tutoring Skill routes ordinary Q&A, deep-dive branches, hints, formal grading, and resuming separately while preserving every raw answer and revision.
 
 ---
 
@@ -55,8 +57,8 @@
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/screenshots/learning-workbench-v0.5.17.png" alt="3-pane native DSH learning workbench"><br>
-      <sub><strong>Native 3-Pane Workbench.</strong> Browse study spaces and lessons on the left, read Markdown guides with math/code/tables and answer in the middle, and chat with your tutor on the right.</sub>
+      <img src="docs/screenshots/learning-workbench-v0.5.17.png" alt="Native DSH learning workbench"><br>
+      <sub><strong>Native Learning Workbench.</strong> Switch rounds, Teaching Guide, Student Answers, Chapter/Overall Progress, and Mental Models from the top bar while chatting and evaluating with your tutor beside the lesson.</sub>
     </td>
     <td width="50%" valign="top">
       <img src="docs/screenshots/learning-start-v0.5.17.png" alt="Guided study kickoff screen"><br>
@@ -66,17 +68,17 @@
   <tr>
     <td width="50%" valign="top">
       <img src="docs/screenshots/teacher-question.png" alt="Highlight text to quote into the tutor composer"><br>
-      <sub><strong>Highlight-to-Quote Tutor.</strong> Select any sentence or code block in the lesson to ask your tutor—the exact excerpt, file path, and round context are drafted into the DSH input box.</sub>
+      <sub><strong>Highlight-to-Quote & Branching.</strong> Select any sentence or code block in the lesson to ask your tutor or spin off a deep-dive branch—the exact excerpt, file path, and round context are drafted into the DSH input box.</sub>
     </td>
     <td width="50%" valign="top">
       <img src="docs/screenshots/reader-dark.png" alt="Dark theme reader with syntax highlighting"><br>
-      <sub><strong>Light & Dark Reader + WYSIWYG Editing.</strong> Supports KaTeX formulas, tables, local images (PNG/JPEG/GIF/WebP), and syntax-highlighted code blocks with copy buttons.</sub>
+      <sub><strong>Light & Dark Reader + WYSIWYG Editing.</strong> Supports KaTeX formulas, tables, local images (PNG/JPEG/GIF/WebP), inline interactive diagrams, and syntax-highlighted code blocks with copy buttons.</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
       <img src="docs/screenshots/history-answer.png" alt="Reviewing past round answers and feedback"><br>
-      <sub><strong>Round Switching & History Review.</strong> Switch rounds from the upper-left selector to inspect past prompts, saved answers, and tutor feedback; return to the active round to continue your draft.</sub>
+      <sub><strong>Round Switching & History Review.</strong> Switch rounds from the upper-left selector to inspect past prompts, saved answers, and tutor feedback; return to the active round to continue refining your saved answer.</sub>
     </td>
     <td width="50%" valign="top">
       <img src="docs/screenshots/teacher-archive-restore.png" alt="Recoverable tutor session archive and restore"><br>
@@ -103,13 +105,13 @@
 
 1. **Install the plugin**: download `dsh-stg-learning-*.tgz` from [GitHub Releases](https://github.com/wildcat430524/dsh-stg-learning/releases/latest), open DSH's Plugins page, install from local file, and enable it (restart DSH if prompted).
 2. **Open a learning space**: click Learning in the left sidebar—choose **New Study** to initialize a fresh folder, or **Import Existing StepsToGreat Folder** and pick your project root.
-3. **Start chatting**: enter what you want to learn or where you are stuck, pick Direct Start or Help Clarify Goal, click to open the tutor chat, review the draft, and send.
+3. **Start chatting**: enter what you want to learn or where you are stuck, pick Direct Start or Help Clarify Goal, click to open the tutor chat, review the draft, and send; after your first message, you enter the dual-pane workbench directly.
 
 <details>
 <summary><strong>Install via DSH CLI</strong></summary>
 
 ```sh
-dsh plugin --profile desktop add /absolute/path/dsh-stg-learning-0.5.19.tgz
+dsh plugin --profile desktop add /absolute/path/dsh-stg-learning-0.5.23.tgz
 ```
 
 </details>
@@ -121,17 +123,17 @@ dsh plugin --profile desktop add /absolute/path/dsh-stg-learning-0.5.19.tgz
 | Data | Storage & Recovery |
 | :--- | :--- |
 | Teaching, raw answers & profile | Local Markdown files in your chosen folder, version-checked before writes |
-| Session links & doc backups | `.stg-desk/` inside your folder; preview and restore older versions in Document History |
-| Unsaved edits & answer drafts | Local browser storage used by DSH (external edits alert you and preserve your draft) |
+| Session links, mental models & doc backups | `.stg-desk/` inside your folder (including `mental-models.json`); preview and restore older versions in Document History |
+| Unsaved edits, answer drafts & reading positions | Local browser storage used by DSH (external edits alert you and preserve your draft) |
 | Tutor threads, models & accounts | Managed natively by DeepSeek Harness |
 
-> Supports UTF-8 Markdown & TXT up to 8 MiB per file, including KaTeX math, code, tables, and local PNG/JPEG/GIF/WebP images. Convert PDF/Word files to Markdown first.
+> Supports UTF-8 Markdown & TXT up to 8 MiB per file, including KaTeX math, code, tables, declarative interactive diagrams/Mermaid, and local PNG/JPEG/GIF/WebP images. Convert PDF/Word files to Markdown first.
 
 ---
 
 ## StepsToGreat Ecosystem
 
-This plugin shares the exact same local Markdown folder with the portable framework, Agent Skill, and Windows desktop workbench—switch freely between DSH and STG Desk on the same files:
+This plugin shares the exact same local Markdown folder and mental models library with the portable framework, Agent Skill, and Windows desktop workbench—switch freely between DSH and STG Desk on the same files:
 
 <p align="center">
   <picture>
@@ -144,32 +146,32 @@ This plugin shares the exact same local Markdown folder with the portable framew
 | Repository | Role | How It Connects |
 | :--- | :--- | :--- |
 | [StepsToGreat](https://github.com/wildcat430524/StepsToGreat/blob/main/README.en.md) | Open protocol & folder format | Defines lessons, rounds, and profile structure ([Download ZIP](https://github.com/wildcat430524/StepsToGreat/archive/refs/heads/main.zip)) |
-| [Steps2Great-skill](https://github.com/wildcat430524/Steps2Great-skill/blob/main/README.en.md) | Agent Skill (`npx skills add`) | Supplies the bundled tutoring rules and state checks used here |
-| [STG-Desk](https://github.com/wildcat430524/STG-Desk/blob/main/README.en.md) | Windows desktop workbench | Opens the exact same local study folder for offline WYSIWYG reading & answering |
-| **dsh-stg-learning** (this repo) | DeepSeek Harness plugin | Embeds the 3-pane workbench, quote-to-ask & session organizer natively inside DSH |
+| [Steps2Great-skill](https://github.com/wildcat430524/Steps2Great-skill/blob/main/README.en.md) | Agent Skill (`npx skills add`) | Supplies the bundled tutoring rules, diagram guidelines, and state checks used here |
+| [STG-Desk](https://github.com/wildcat430524/STG-Desk/blob/main/README.en.md) | Windows desktop workbench | Opens the exact same local study folder and mental models library for offline WYSIWYG reading & answering |
+| **dsh-stg-learning** (this repo) | DeepSeek Harness plugin | Embeds the workbench, interactive diagrams, quote-to-ask & session organizer natively inside DSH |
 
 ---
 
 ## FAQ
 
 <details>
-<summary><strong>What is the difference between "Save Answer" and "Save & Prepare Evaluation"?</strong></summary>
+<summary><strong>What is the difference between "Save Answer" and "Save & Request Tutor Evaluation"?</strong></summary>
 
-**Save Answer** writes your work only to the local student Markdown file. **Save & Prepare Evaluation** saves your answers and prepares a standardized review draft in the DSH composer for you to review before sending.
+**Save Answer** writes your work only to the local student Markdown file. Saved answers remain in the editor so you can revise them directly (subsequent saves append a new attempt while preserving your original answer). **Save & Request Tutor Evaluation** (shown as **Request Tutor Evaluation** once saved) stages the evaluation request right in the docked tutor composer beside your answers without leaving the current round.
 
 </details>
 
 <details>
 <summary><strong>Why does a newly created space show "No lessons yet"?</strong></summary>
 
-New spaces start with an empty profile and protocol scaffold. Click to chat with your tutor about what you want to learn—once the tutor publishes Lesson 1, it loads in the workbench automatically.
+New spaces start with an empty profile and protocol scaffold. Start chatting with your tutor about what you want to learn—after your first message you enter the guided dual-pane workbench, and once the tutor publishes Lesson 1 it loads automatically.
 
 </details>
 
 <details>
 <summary><strong>Which folder should I pick when importing?</strong></summary>
 
-Choose the **StepsToGreat root directory** that contains `我的学习/00-学习档案.md` along with the tutor protocol or `.steps2great.json` marker.
+Choose the **StepsToGreat root directory** that contains `我的学习/00-学习档案.md` along with the tutor protocol or `.steps2great.json` marker. In browser hosts without a native OS folder picker, add the folder via the sidebar's "Add workspace" button and click Refresh.
 
 </details>
 

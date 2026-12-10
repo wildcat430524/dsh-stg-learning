@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 
@@ -43,6 +43,20 @@ export function exportProject(upstream, target, check = false) {
       mkdirSync(dirname(dest), { recursive: true });
       writeFileSync(dest, body);
     }
+  }
+  if (existsSync(target)) {
+    const walkTarget = (dir, prefix = '') => {
+      for (const item of readdirSync(dir, { withFileTypes: true })) {
+        const rel = prefix ? `${prefix}/${item.name}` : item.name;
+        const abs = join(dir, item.name);
+        if (item.isDirectory()) walkTarget(abs, rel);
+        else if (rel !== 'manifest.json' && !files.has(rel)) {
+          if (check) stale.push(`extra:${rel}`);
+          else rmSync(abs, { force: true });
+        }
+      }
+    };
+    walkTarget(target);
   }
   const manifest = JSON.stringify({ version: 1, files: hashes }, null, 2) + '\n';
   const manifestPath = join(target, 'manifest.json');

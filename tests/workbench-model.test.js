@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { acceptSave, answersToSave, courseLocation, createRequestGate, currentQuestions, draftKey, draftRecord, flattenFiles, hasChanges, initialLocation, localDocumentPath, newDocumentEntry, readDraft, reconcileExternal, recoverEntryDraft, saveDraft } from '../src/workbench/model.js';
+import { acceptSave, answersToSave, courseLocation, pendingAnswers, createRequestGate, currentQuestions, draftKey, draftRecord, flattenFiles, hasChanges, initialLocation, localDocumentPath, newDocumentEntry, readDraft, reconcileExternal, recoverEntryDraft, saveDraft } from '../src/workbench/model.js';
 
 const question = (id, number = 1, prompt = '说明你的理解', round = '第一轮') => ({ id, number: String(number), title: `问题 ${number}`, prompt, round, answer: { value: '', kind: 'empty' } });
 const snapshot = (version = 'v1', content = '# 教学', questions = [question('10')]) => ({ version, content, path: '课程/学生回答.md', questions: { current: questions, round: questions[0]?.round } });
@@ -170,6 +170,18 @@ test('a root-directory course opens its teaching entry instead of the saved answ
   assert.deepEqual(initialLocation({ tree }), { courseId: '', path: '笔记.md', view: 'read', roundId: '' });
 });
 
+test('an STG learning space with no courses opens the empty workbench canvas instead of raw scaffold templates', () => {
+  const scaffoldTree = [
+    { type: 'file', path: '我的学习/00-学习档案.md', readable: true },
+    { type: 'file', path: '我的学习/我的规则.md', readable: true },
+    { type: 'file', path: '我的学习/讲义/圆锥曲线_核心讲义.md', readable: true },
+  ];
+  assert.deepEqual(initialLocation({ courses: [], profile: { path: '我的学习/00-学习档案.md' }, tree: scaffoldTree }), { courseId: '', path: '', view: 'read', roundId: '' });
+  // Explicitly opened non-scaffold document is still restored, while a saved scaffold path stays on the empty canvas.
+  assert.deepEqual(initialLocation({ courses: [], profile: { path: '我的学习/00-学习档案.md' }, tree: scaffoldTree, state: { lastDocumentPath: '我的学习/讲义/圆锥曲线_核心讲义.md' } }), { courseId: '', path: '我的学习/讲义/圆锥曲线_核心讲义.md', view: 'read', roundId: '' });
+  assert.deepEqual(initialLocation({ courses: [], profile: { path: '我的学习/00-学习档案.md' }, tree: scaffoldTree, state: { lastDocumentPath: '我的学习/00-学习档案.md' } }), { courseId: '', path: '', view: 'read', roundId: '' });
+});
+
 test('async request gates reject stale course/workspace completions and unmount completions', () => {
   const gate = createRequestGate(), first = gate.next(), second = gate.next();
   assert.equal(gate.current(first), false); assert.equal(gate.current(second), true);
@@ -186,4 +198,20 @@ test('tree flattening ignores unsupported documents, duplicate entries, and cycl
   const root = { type: 'directory', children: [{ type: 'file', path: 'a.md' }, { type: 'file', path: 'a.md' }, { type: 'file', path: 'x.exe', readable: false }] };
   root.children.push(root);
   assert.deepEqual(flattenFiles(root).map(file => file.path), ['a.md']);
+});
+
+test('a saved answer shown in the field is not an unsaved change, and only real changes are saved', () => {
+  const saved = { ...question('10'), answer: { value: '得到苹果和香蕉。', kind: 'saved' } };
+  const other = question('20', 2);
+  const snap = snapshot('v1', '# 教学', [saved, other]);
+  // The field starts from the saved answer; leaving it as is (even with spacing) is clean.
+  assert.deepEqual(pendingAnswers({ '10': '得到苹果和香蕉。\n' }, snap), []);
+  assert.equal(hasChanges({ snapshot: snap, content: snap.content, answers: { '10': '得到苹果和香蕉。' } }), false);
+  assert.throws(() => answersToSave({ '10': '得到苹果和香蕉。' }, snap), /不需要再次保存/);
+  // Clearing the field never deletes the saved attempt and is not a save.
+  assert.deepEqual(pendingAnswers({ '10': '   ' }, snap), []);
+  // A revision is saved as a new attempt; unchanged answers are not re-appended.
+  assert.deepEqual(answersToSave({ '10': '得到苹果和香蕉。', '20': '索引 0 和 1' }, snap), [{ id: '20', text: '索引 0 和 1' }]);
+  assert.deepEqual(answersToSave({ '10': '得到苹果、香蕉。' }, snap), [{ id: '10', text: '得到苹果、香蕉。' }]);
+  assert.equal(hasChanges({ snapshot: snap, content: snap.content, answers: { '10': '得到苹果、香蕉。' } }), true);
 });

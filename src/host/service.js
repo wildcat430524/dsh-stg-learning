@@ -11,6 +11,7 @@ import {
   hash, invalidPath, isDocument, posix, relativePath, resolvePath, serialized, textAt, treeAt,
 } from './files.js';
 import { readState, writeState } from './state.js';
+import { deleteMentalModel, readMentalModels, saveMentalModel } from './mental-models.js';
 
 export { WorkbenchError } from './files.js';
 const { parseQuestions, appendAnswers } = stg;
@@ -355,6 +356,9 @@ export function createWorkbenchService({ resolveWorkspace, learningOnly = false 
     }),
     state: wrap(async ({ root }) => (await readState(root)).state),
     updateState: wrap(({ root }, request) => writeState(root, request.patch, request.expectedRevision)),
+    models: wrap(async ({ root }) => ({ items: (await readMentalModels(root)).items })),
+    saveModel: wrap(({ root }, request) => saveMentalModel(root, request.model ?? request.item)),
+    deleteModel: wrap(({ root }, request) => deleteMentalModel(root, request.id)),
     asset: wrap(async ({ root }, request) => {
       const relative = relativePath(request.path);
       if (!/\.(?:png|jpe?g|gif|webp|avif)$/i.test(relative)) fail('UNSUPPORTED_ASSET', 415, '仅允许本地 PNG、JPEG、GIF、WebP 和 AVIF 图片。');

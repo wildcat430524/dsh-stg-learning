@@ -70,7 +70,10 @@ const MAP = [
  * 用于把上游「仓库口径」的小细节改成「skill 口径」，避免正文里留下指向不存在的路径。
  */
 const TRANSFORM = [
-  ['tests/state-regression.mjs', [[/join\(ROOT, '_tools', 'validate-state\.mjs'\)/g, "join(ROOT, 'scripts', 'validate-state.mjs')"]]],
+  ['tests/state-regression.mjs', [
+    [/join\(ROOT, '_tools', 'validate-state\.mjs'\)/g, "join(ROOT, 'scripts', 'validate-state.mjs')"],
+    [/join\(ROOT, '模板', '学习档案模板\.md'\)/g, "join(ROOT, 'references', '模板', '学习档案模板.md')"],
+  ]],
   ['tests/progress-view.test.mjs', [[/\.\.\/_tools\/render-progress\.mjs/g, '../scripts/render-progress.mjs']]],
   ['协议/06_小目标进度.md', [[/_tools\/render-progress\.mjs/g, 'scripts/render-progress.mjs']]],
   ['协议/06_小目标进度.en.md', [[/_tools\/render-progress\.mjs/g, 'scripts/render-progress.mjs']]],
@@ -149,22 +152,26 @@ function defuseTemplateLinks(body, dstFileRel, srcFileRel) {
       return '`' + `${label}（在 skill 的 references/ 下）` + '`';
     }
 
-    // ①b 交叉引用另一个模板 → 指向它在工作区里的最终文件名
+    // ①b 交叉引用另一个模板 → 指向它在工作区里的最终文件名；无对应固定文件名的模板降级为文字说明
     const tpl = /(?:^|\/)([^/]*模板\.md)$/.exec(p);
-    if (tpl && TEMPLATE_TARGET_NAME[tpl[1]]) {
+    if (tpl) {
       const otherName = tpl[1];
-      const otherDest = TEMPLATE_DEST[otherName];
-      if (otherDest) {
-        // 目标文件与「本模板的目标目录」的层级关系
-        const rel = posixRelative(dest, `${otherDest}/${TEMPLATE_TARGET_NAME[otherName]}`);
-        if (rel !== null) {
-          rewritten++;
-          const label = pickLabel(text, [pathPart, p, otherName], `\`${TEMPLATE_TARGET_NAME[otherName]}\``);
-          return `[${label}](${rel}${hash})`;
+      if (TEMPLATE_TARGET_NAME[otherName]) {
+        const otherDest = TEMPLATE_DEST[otherName];
+        if (otherDest) {
+          // 目标文件与「本模板的目标目录」的层级关系
+          const rel = posixRelative(dest, `${otherDest}/${TEMPLATE_TARGET_NAME[otherName]}`);
+          if (rel !== null) {
+            rewritten++;
+            const label = pickLabel(text, [pathPart, p, otherName], `\`${TEMPLATE_TARGET_NAME[otherName]}\``);
+            return `[${label}](${rel}${hash})`;
+          }
         }
+        defused++;
+        return '`' + `${pickLabel(text, [pathPart, p], otherName)}（同目录下的对应文件）` + '`';
       }
       defused++;
-      return '`' + `${pickLabel(text, [pathPart, p], otherName)}（同目录下的对应文件）` + '`';
+      return '`' + `${pickLabel(text, [pathPart, p], otherName)}（在 skill 的 references/模板/ 下）` + '`';
     }
 
     // ①c 契约文件（上游叫 AGENTS.md，本 skill 叫 SKILL.md）→ 文字

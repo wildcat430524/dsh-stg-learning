@@ -76,6 +76,13 @@ if (anchor === null) {
 let changed = 0;
 if (anchor?.workspaceMode === 'standalone') {
   const result = syncProject(SKILL, ROOT, { update: true, dry: CHECK, anchor });
+  changed += result.changed.length;
+  for (const rel of result.changed.slice(0, 20)) {
+    console.log(`  ${CHECK ? '将更新' : '更新'} ${rel}`);
+  }
+  if (result.changed.length > 20) {
+    console.log(`  …其余 ${result.changed.length - 20} 个文件略`);
+  }
   if (!CHECK) anchor.projectFiles = result.projectFiles;
 }
 for (const f of anchor?.workspaceMode === 'standalone' ? [] : SCAFFOLD) {
@@ -90,7 +97,9 @@ for (const f of anchor?.workspaceMode === 'standalone' ? [] : SCAFFOLD) {
     copyFileSync(src, dst);
   }
 }
-if (changed === 0) console.log('  （脚手架无需更新）');
+if (changed === 0) {
+  console.log(anchor?.workspaceMode === 'standalone' ? '  （独立项目框架已是最新，无需更新）' : '  （脚手架无需更新）');
+}
 
 if (!CHECK && anchor !== null) {
   anchor.skillVersion = skillVersion();

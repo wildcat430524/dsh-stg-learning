@@ -1,10 +1,11 @@
 import { atomicWrite, ensureDirectory, fail, relativePath, serialized, STATE_LIMIT, textAt } from './files.js';
+import { mergeSessionTree, validateSessionTreePatch } from '../session-tree.js';
 
 const STATE_PATH = '.stg-desk/workbench.json';
-const PATCH_KEYS = new Set(['lastCourseId', 'lastDocumentPath', 'lastView', 'courseSessions']);
+const PATCH_KEYS = new Set(['lastCourseId', 'lastDocumentPath', 'lastView', 'courseSessions', 'sessionTree']);
 const BAD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const plainRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value) && [Object.prototype, null].includes(Object.getPrototypeOf(value));
-const invalid = () => fail('INVALID_STATE', 400, '工作台状态字段无效；只允许课程、文档、视图和课程会话关联。');
+const invalid = () => fail('INVALID_STATE', 400, '工作台状态字段无效；只允许课程、文档、视图、课程会话关联和对话分支结构。');
 const cleanId = value => typeof value === 'string' && value.trim() !== '' && value.length <= 512 && !/[\u0000-\u001f]/.test(value) && !BAD_KEYS.has(value);
 
 export function validateStatePatch(patch) {
@@ -20,6 +21,10 @@ export function validateStatePatch(patch) {
     } else if (key === 'lastCourseId' || key === 'lastDocumentPath') {
       if (!cleanId(value)) invalid();
       output[key] = relativePath(value, { allowRoot: key === 'lastCourseId' });
+    } else if (key === 'sessionTree') {
+      const normalized = validateSessionTreePatch(value);
+      if (!normalized) invalid();
+      output[key] = normalized;
     } else {
       if (!plainRecord(value) || Object.keys(value).length > 2000) invalid();
       const sessions = {};
@@ -48,7 +53,11 @@ export async function readState(root) {
   }
   const { revision, ...patch } = parsed;
   const validated = validateStatePatch(patch);
-  if (Object.values(validated).some(value => value === null) || Object.values(validated.courseSessions || {}).some(value => value === null)) {
+  if (
+    Object.values(validated).some(value => value === null)
+    || Object.values(validated.courseSessions || {}).some(value => value === null)
+    || Object.values(validated.sessionTree || {}).some(value => value === null)
+  ) {
     fail('INVALID_STATE', 409, '工作台状态包含未完成的删除字段，原文件已保留。');
   }
   return { state: { revision, ...validated }, version: document.version };
@@ -65,6 +74,11 @@ export async function writeState(root, patch, expectedRevision) {
     const next = { ...old.state, revision: old.state.revision + 1 };
     for (const [key, value] of Object.entries(patch)) {
       if (value === null) { delete next[key]; continue; }
+      if (key === 'sessionTree') {
+        next.sessionTree = mergeSessionTree(next.sessionTree, value);
+        if (!Object.keys(next.sessionTree).length) delete next.sessionTree;
+        continue;
+      }
       if (key !== 'courseSessions') { next[key] = value; continue; }
       next.courseSessions = { ...next.courseSessions };
       for (const [courseId, sessionId] of Object.entries(value)) {

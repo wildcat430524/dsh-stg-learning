@@ -21,9 +21,9 @@ const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8', 'cache
 const READS = {
   '/learning': 'library',
   '/workspace': 'workspace', '/document': 'read', '/history': 'history',
-  '/history/document': 'historyRead', '/state': 'state', '/asset': 'asset',
+  '/history/document': 'historyRead', '/state': 'state', '/asset': 'asset', '/models': 'models',
 };
-const WRITES = { '/learning/create': 'createLearning', '/learning/import': 'importLearning', '/answers': 'answer', '/history/restore': 'restore', '/document': 'save', '/state': 'updateState' };
+const WRITES = { '/learning/create': 'createLearning', '/learning/import': 'importLearning', '/answers': 'answer', '/history/restore': 'restore', '/document': 'save', '/state': 'updateState', '/models/save': 'saveModel', '/models/delete': 'deleteModel' };
 
 /** Fetch-shaped handler runs only behind Connection's trust/authentication/owner guard. */
 export function createWorkbenchHandler(service) {

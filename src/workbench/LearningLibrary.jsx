@@ -1,4 +1,5 @@
 import { experienceCSS } from './experience-style.js';
+import { PaletteSwitch, studioThemeCSS, useStudioPalette } from './studio-theme.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { Icon } from './Navigation.jsx';
 import { workbenchCSS } from './style.js';
@@ -12,6 +13,7 @@ export const learningLibraryCSS = `
 
 /** Only server-recognized learning roots appear here. No generic workspace picker. */
 export function LearningLibrary({ api, items = [], loading, error, onReload, onOpen, onReady, onBack }) {
+  useStudioPalette();
   const [creating, setCreating] = useState(false), [busy, setBusy] = useState(''), [notice, setNotice] = useState(''), [failure, setFailure] = useState('');
   const pending = useRef(false), mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
@@ -24,14 +26,17 @@ export function LearningLibrary({ api, items = [], loading, error, onReload, onO
       if (result.cancelled) setNotice('已取消，未创建或导入任何学习文件夹。');
       else onReady(result.workspace);
     } catch (error) {
-      if (mounted.current) setFailure(`${error.message || '操作未完成，请重试。'}${error.details?.createdPath ? ` 已保留：${error.details.createdPath}` : ''}`);
+      // Hosts without an OS folder dialog (DSH in a browser) still register
+      // folders through the sidebar's own browse dialog; say how, not just "retry".
+      const route = error?.code === 'PICKER_UNAVAILABLE' ? '也可以用左侧边栏的「添加工作区」（英文界面为 Add workspace）选中这个学习文件夹，再点下方「刷新」。' : '';
+      if (mounted.current) setFailure(`${error.message || '操作未完成，请重试。'}${route}${error.details?.createdPath ? ` 已保留：${error.details.createdPath}` : ''}`);
     } finally { pending.current = false; if (mounted.current) setBusy(''); }
   }
   if (creating) return <NewLearningWizard api={api} onCancel={() => setCreating(false)} onReady={onReady}/>;
   return <section className="stgw-root stgw-library" aria-label="StepsToGreat 学习空间" aria-busy={!!busy}>
-    <style>{workbenchCSS}{learningLibraryCSS}{experienceCSS}</style>
+    <style>{workbenchCSS}{learningLibraryCSS}{experienceCSS}{studioThemeCSS}</style>
     <div className="stgw-library-inner">
-      <div className="stgw-library-top"><div className="stgw-library-brand"><Icon name="book" size={21}/> StepsToGreat</div>{onBack && <button onClick={onBack}>返回 DSH 对话 <Icon name="back" size={14}/></button>}</div>
+      <div className="stgw-library-top"><div className="stgw-library-brand"><span className="stgj-brand-mark" aria-hidden="true"><Icon name="book" size={16}/></span> StepsToGreat</div><div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><PaletteSwitch compact/>{onBack && <button onClick={onBack}>返回 DSH 对话 <Icon name="back" size={14}/></button>}</div></div>
       <h1>从这里，开始真正学会。</h1>
       <p className="stgw-library-intro">一个学习文件夹，保存你的目标、课程、作答与成长记录。这里只呈现 StepsToGreat 学习空间，不混入其他 DSH 工作区。</p>
       <div className="stgw-library-options" aria-label="开始学习的两种方式">

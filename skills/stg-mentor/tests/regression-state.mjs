@@ -23,7 +23,7 @@
  * 退出码：0 = 全部符合预期 / 1 = 有用例不符合预期
  */
 
-import { writeFileSync, mkdirSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
@@ -294,6 +294,13 @@ CASES.push({
   profile: profile({ status: '✅ 已掌握', note: LESSON_REL,
     answerDoc: '我的学习/学科/Python/01-变量/pending-missing.md' }),
   expect: /FAILED/, expectMention: /\[I3\]/,
+});
+CASES.push({
+  id: 'T10', name: '直接复制 模板/学习档案模板.md 初始化 → 必须判「空模板」',
+  why: '学习档案模板用 <学科名>/#NN <课名> 占位而非「尚未开始」，曾被误判成已开课并报 I3 提示',
+  answer: undefined,
+  profile: readFileSync(join(ROOT, 'references', '模板', '学习档案模板.md'), 'utf8'),
+  expect: /状态：NEW（空模板）|BLANK/,
 });
 for (const c of CASES) {
   setup(c);

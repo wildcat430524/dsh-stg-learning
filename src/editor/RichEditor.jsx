@@ -6,6 +6,8 @@ import {createVisualEditor} from './stg/visual-editor.js';
 import {replaceMathOutsideCode,normalizeFormula} from './stg/editor-formula.mjs';
 import {editorSync,shouldAttemptMount} from './editor-sync.js';
 import {localDocumentPath} from '../workbench/model.js';
+import {extractTeachingVisuals} from '../teaching-visual.js';
+import {mountDocumentVisuals} from '../workbench/visual-dom.js';
 import './editor.css';
 
 function localImage(source,documentPath,workspaceId){
@@ -44,11 +46,11 @@ function renderer(path,workspaceId){
  * A parse failure falls back to the untouched Markdown source with an explicit
  * retry, so no document bytes are dropped and editing is never disabled.
  */
-export function RichEditor({content='',path='',workspaceId='',onChange,onOpenDocument,onEditorReady,readOnly=false}){
-  const surface=useRef(null),current=useRef(null),change=useRef(onChange),ready=useRef(onEditorReady),failed=useRef(null),dialog=useRef(null),savedSelection=useRef(null);
+export function RichEditor({content='',path='',workspaceId='',onChange,onOpenDocument,onEditorReady,savedModels=[],onBookmarkVisual=null,readOnly=false}){
+  const surface=useRef(null),current=useRef(null),change=useRef(onChange),ready=useRef(onEditorReady),bookmarkRef=useRef(onBookmarkVisual),savedModelsRef=useRef(savedModels),failed=useRef(null),dialog=useRef(null),savedSelection=useRef(null);
   const [error,setError]=useState(''),[attempt,setAttempt]=useState(0),[formula,setFormula]=useState(null);
   const [mathValue,setMathValue]=useState(''),[display,setDisplay]=useState(false);
-  change.current=onChange;ready.current=onEditorReady;
+  change.current=onChange;ready.current=onEditorReady;bookmarkRef.current=onBookmarkVisual;savedModelsRef.current=savedModels;
   const publish=api=>{try{ready.current?.(api);}catch{/* A host observer must not break editing. */}};
 
   useEffect(()=>{
@@ -65,7 +67,15 @@ export function RichEditor({content='',path='',workspaceId='',onChange,onOpenDoc
       const editor=createVisualEditor(surface.current,content,value=>{
         if(current.current)current.current.source=value;
         change.current?.(value);
-      },{path,renderMD:md.render,onMath:item=>{
+      },{path,renderMD:md.render,renderPreserved:(source,host)=>{
+        const visuals=extractTeachingVisuals(source);
+        if(!visuals.length)return false;
+        return mountDocumentVisuals(host,visuals,{
+          docPath:path,
+          findSavedId:payload=>savedModelsRef.current?.find(m=>m.title===payload.title&&m.kind===payload.kind)?.id||'',
+          onBookmark:bookmarkRef.current?(payload,existingId)=>bookmarkRef.current?.(payload,existingId):null,
+        });
+      },onMath:item=>{
         savedSelection.current=current.current?.editor?.state.selection||null;
         setFormula(item);setMathValue(item.source.replace(/^\${1,2}|\${1,2}$/g,''));setDisplay(item.display);
       }});
@@ -122,8 +132,8 @@ export function RichEditor({content='',path='',workspaceId='',onChange,onOpenDoc
     {error&&<div className="stgw-editor-error" role="alert"><span>{error} 已保留下方原始 Markdown 源文，可继续编辑。</span><button type="button" onClick={retry}>重试富文本</button></div>}
     <div className="stgw-editor-surface" ref={surface} hidden={!!error} onClick={followLink}/>
     {!!error&&<textarea className="stgw-editor-source" aria-label="Markdown 源文（恢复）" value={content} readOnly={readOnly} spellCheck="false" onChange={e=>change.current?.(e.target.value)}/>}
-    <dialog className="stgw-math-dialog" ref={dialog} onCancel={()=>setFormula(null)} onClose={()=>setFormula(null)}>
-      <form onSubmit={e=>{e.preventDefault();finishMath();}}><h2>{formula?.apply?'编辑公式':'插入公式'}</h2><label>LaTeX<textarea autoFocus value={mathValue} onChange={e=>setMathValue(e.target.value)} rows={4}/></label><label className="stgw-math-inline"><input type="checkbox" checked={display} disabled={!!formula?.apply} onChange={e=>setDisplay(e.target.checked)}/>独立公式</label><div className="stgw-math-preview" aria-label="公式预览" dangerouslySetInnerHTML={{__html:DOMPurify.sanitize(mathPreview,{ADD_TAGS:['annotation','semantics'],ADD_ATTR:['encoding']})}}/><div className="stgw-math-actions"><button type="button" onClick={()=>dialog.current?.close()}>取消</button><button type="submit" disabled={!mathValue.trim()}>应用公式</button></div></form>
+    <dialog className="stgw-math-dialog" closedby="any" ref={dialog} onCancel={()=>setFormula(null)} onClose={()=>setFormula(null)}>
+      <form onSubmit={e=>{e.preventDefault();finishMath();}}><h2>{formula?.apply?'编辑公式':'插入公式'}</h2><label>LaTeX<textarea autoFocus value={mathValue} onChange={e=>setMathValue(e.target.value)} rows={4}/></label><label className="stgw-math-inline"><input type="checkbox" checked={display} disabled={!!formula?.apply} onChange={e=>setDisplay(e.target.checked)}/>独立公式</label><div className="stgw-math-preview" aria-label="公式预览" dangerouslySetInnerHTML={{__html:DOMPurify.sanitize(mathPreview,{ADD_TAGS:['annotation','semantics'],ADD_ATTR:['encoding']})}}/><div className="stgw-math-actions"><button type="button" onClick={()=>dialog.current?.close()}>取消</button><button type="submit" className="stgw-primary" disabled={!mathValue.trim()}>应用公式</button></div></form>
     </dialog>
   </div>;
 }

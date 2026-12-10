@@ -1,8 +1,9 @@
 import { experienceCSS } from './experience-style.js';
+import { PaletteSwitch, studioThemeCSS, useStudioPalette } from './studio-theme.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { Workbench } from './Workbench.jsx';
 import { Icon } from './Navigation.jsx';
-import { deriveJourney, deriveOpeningPlan, normalizeSetup, readSetup, saveSetup } from './journey-model.js';
+import { deriveJourney, deriveOpeningPlan, normalizeSetup, readSetup, saveSetup, shouldEnterWorkbench } from './journey-model.js';
 import { journeyCSS } from './journey-style.js';
 
 function storage() { try { return globalThis.localStorage; } catch { return null; } }
@@ -11,21 +12,34 @@ const paneKey = id => `stg-learning.pane.v1:${id}`;
 function readPane(id) { try { return storage()?.getItem(paneKey(id)) === 'documents' ? 'documents' : 'conversation'; } catch { return 'conversation'; } }
 
 /** The guide opens DSH's own main conversation; documents never contain a chat pane. */
-export function LearningJourney({ api, workspace, workspaces, mentor = {}, onOpenLibrary, onBack, onManageSessions, onOpenSession, renderDocumentEditor }) {
+export function LearningJourney({ api, workspace, workspaces, modelsRevision = 0, mentor = {}, onOpenLibrary, onBack, onManageSessions, onOpenSession, renderDocumentEditor }) {
+  useStudioPalette();
   const [pane, setPane] = useState(() => readPane(workspace.workspaceId)), [openedDocuments, setOpenedDocuments] = useState(() => readPane(workspace.workspaceId) === 'documents');
   const [overview, setOverview] = useState(null), [loading, setLoading] = useState(true), [error, setError] = useState('');
   const [loadError, setLoadError] = useState(''), [reload, setReload] = useState(0);
   const [setup, setSetup] = useState(() => readSetup(storage(), workspace.workspaceId));
   const mounted = useRef(true);
   const journey = deriveJourney(overview);
-  const hasCourse = Boolean(journey.course), showDocuments = hasCourse || (journey.phase !== 'clarify' && pane === 'documents');
+  const hasCourse = Boolean(journey.course);
+  const startedState = mentor.isStarted ? mentor.isStarted(journey.savedSessionId) : false;
+  const checkingStarted = !hasCourse && startedState === null;
+  const hasStartedSession = startedState === true;
+  const directWorkbench = hasCourse || hasStartedSession;
+  const showDocuments = shouldEnterWorkbench({ journey, hasStartedSession, pane });
+  const preferredSessionId = !hasCourse && hasStartedSession && mentor.preferredSessionId
+    ? mentor.preferredSessionId(journey.savedSessionId)
+    : '';
   const teacherStarted = useRef(false);
   useEffect(() => {
-    if (!hasCourse || teacherStarted.current || !mentor.onConnect) return;
+    if (!directWorkbench) { teacherStarted.current = false; return; }
+    if (teacherStarted.current || !mentor.onConnect) return;
     teacherStarted.current = true;
     // Opening the native companion creates/reuses a Session, never sends a turn.
-    Promise.resolve(mentor.onConnect({ course: journey.course })).catch(failure => { if (mounted.current) setError(failure.message); });
-  }, [hasCourse, mentor.onConnect]);
+    Promise.resolve(mentor.onConnect({
+      course: journey.course,
+      ...(preferredSessionId ? { sessionId: preferredSessionId } : {}),
+    })).catch(failure => { if (mounted.current) setError(failure.message); });
+  }, [directWorkbench, journey.course, preferredSessionId, mentor.onConnect]);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(() => {
     const abort = new AbortController(); let pending = false;
@@ -82,19 +96,33 @@ export function LearningJourney({ api, workspace, workspaces, mentor = {}, onOpe
   </>;
   // The document owns request feedback and retry. Preserve rejection so it
   // cannot clear the selected quote or announce success after a failed handoff.
-  const documentsMentor = { visible: !!mentor.visible, busy: mentor.busy, error: mentor.error, onAsk: mentor.onAsk, onToggle: request => { void mentor.onConnect?.(request)?.catch(failure => { if (mounted.current) setError(failure.message); }); } };
+  const documentsMentor = {
+    visible: !!mentor.visible,
+    busy: mentor.busy,
+    error: mentor.error,
+    onAsk: mentor.onAsk,
+    onBranch: mentor.onBranch,
+    onOpenRetell: mentor.onOpenRetell,
+    onContextChange: mentor.onContextChange,
+    onToggle: request => {
+      const target = !hasCourse && preferredSessionId && !request?.sessionId
+        ? { ...request, sessionId: preferredSessionId }
+        : request;
+      void mentor.onConnect?.(target)?.catch(failure => { if (mounted.current) setError(failure.message); });
+    },
+  };
   return <section className="stgj-root" aria-label="StepsToGreat 学习旅程">
-    <style>{journeyCSS}{experienceCSS}</style>
-    <header className="stgj-header"><button aria-label="返回学习空间" onClick={onOpenLibrary}><Icon name="back" size={15}/><span className="stgj-library-text">学习空间</span></button><span className="stgj-divider"/><div className="stgj-brand"><Icon name="book" size={18}/><div><strong title={workspace.path}>{workspace.title}</strong><small>StepsToGreat · 你的学习旅程</small></div></div>
-      {!hasCourse && !loading && journey.phase !== 'clarify' && <nav className="stgj-tabs" role="tablist" aria-label="学习主视图"><button role="tab" aria-selected={!showDocuments} aria-controls="stgj-conversation" id="stgj-tab-conversation" onClick={() => choosePane('conversation')}><Icon name="chat" size={14}/>和老师聊聊</button><button role="tab" aria-selected={showDocuments} aria-controls="stgj-documents" id="stgj-tab-documents" onClick={() => choosePane('documents')}><Icon name="file" size={14}/>学习内容</button></nav>}
-      <div className="stgj-header-actions">{onManageSessions && <button aria-label="管理学习会话" title="管理学习会话" onClick={onManageSessions}><Icon name="history" size={15}/></button>}{onBack && <button aria-label="返回 DSH 对话" title="返回 DSH 对话" onClick={onBack}><Icon name="arrow" size={15}/></button>}</div>
+    <style>{journeyCSS}{experienceCSS}{studioThemeCSS}</style>
+    <header className="stgj-header"><button aria-label="返回学习空间" onClick={onOpenLibrary}><Icon name="back" size={15}/><span className="stgj-library-text">学习空间</span></button><span className="stgj-divider"/><div className="stgj-brand"><strong title={workspace.path}>{workspace.title}</strong></div>
+      {!directWorkbench && !loading && !checkingStarted && journey.phase !== 'clarify' && <nav className="stgj-tabs" role="tablist" aria-label="学习主视图"><button role="tab" aria-selected={!showDocuments} aria-controls="stgj-conversation" id="stgj-tab-conversation" onClick={() => choosePane('conversation')}><Icon name="chat" size={14}/>和老师聊聊</button><button role="tab" aria-selected={showDocuments} aria-controls="stgj-documents" id="stgj-tab-documents" onClick={() => choosePane('documents')}><Icon name="file" size={14}/>学习内容</button></nav>}
+      <div className="stgj-header-actions"><PaletteSwitch compact/>{onManageSessions && <button aria-label="管理学习会话" title="管理学习会话" onClick={onManageSessions}><Icon name="history" size={15}/></button>}{onBack && <button aria-label="返回 DSH 对话" title="返回 DSH 对话" onClick={onBack}><Icon name="arrow" size={15}/></button>}</div>
     </header>
-    {!hasCourse && !opening && <div className="stgj-statusline"><i className="stgj-status-dot"/><span>{journey.phaseLabel}</span></div>}
+    {!directWorkbench && !opening && <div className="stgj-statusline"><i className="stgj-status-dot"/><span>{journey.phaseLabel}</span></div>}
     {loadError && <div className="stgj-error" role="alert">{loadError} <button type="button" onClick={() => { setLoadError(''); if (!overview) setLoading(true); setReload(value => value + 1); }}>重试</button></div>}
     {(error || mentor.error) && <div className="stgj-error" role="alert">{error || mentor.error}</div>}
     <div className="stgj-body">
       {!showDocuments && <div id="stgj-conversation" role={journey.phase === 'clarify' ? 'region' : 'tabpanel'} aria-label={journey.phase === 'clarify' ? '开始学习' : undefined} aria-labelledby={journey.phase === 'clarify' ? undefined : 'stgj-tab-conversation'} className="stgj-conversation">
-        {loading || plan.checking ? <div className="stgj-loading" role="status">{loading ? '正在读取学习记录…' : '正在查找上次的对话…'}</div> : overview && <div className="stgj-welcome-scroll"><div className="stgj-welcome">
+        {loading || checkingStarted || plan.checking ? <div className="stgj-loading" role="status">{loading ? '正在读取学习记录…' : '正在查找上次的对话…'}</div> : overview && <div className="stgj-welcome-scroll"><div className="stgj-welcome">
           {opening && plan.canContinue ? <>
             <h1>接着上次学</h1>
             <p className="stgj-welcome-intro">{plan.continueHint}</p>
@@ -121,7 +149,7 @@ export function LearningJourney({ api, workspace, workspaces, mentor = {}, onOpe
           </>}
         </div></div>}
       </div>}
-      {(hasCourse || (journey.phase !== 'clarify' && openedDocuments)) && <div className="stgj-documents" id="stgj-documents" role={hasCourse ? undefined : 'tabpanel'} aria-label={hasCourse ? '当前课程' : undefined} aria-labelledby={hasCourse ? undefined : 'stgj-tab-documents'} hidden={!showDocuments}><Workbench api={api} workspaceId={workspace.workspaceId} workspaces={workspaces} embedded mentor={documentsMentor} onOpenSession={onOpenSession} renderDocumentEditor={renderDocumentEditor}/></div>}
+      {(directWorkbench || (journey.phase !== 'clarify' && openedDocuments)) && <div className="stgj-documents" id="stgj-documents" role={directWorkbench ? undefined : 'tabpanel'} aria-label={directWorkbench ? (hasCourse ? '当前课程' : '学习工作台') : undefined} aria-labelledby={directWorkbench ? undefined : 'stgj-tab-documents'} hidden={!showDocuments}><Workbench api={api} workspaceId={workspace.workspaceId} workspaces={workspaces} modelsRevision={modelsRevision} embedded mentor={documentsMentor} onOpenSession={onOpenSession} renderDocumentEditor={renderDocumentEditor}/></div>}
     </div>
   </section>;
 }

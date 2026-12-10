@@ -74,7 +74,11 @@ const BLANK_MARKERS = ['尚未开始'];
 /** 空模板的结构判据：这三个状态区都必须仍是占位/未填。
  *  只要有一处填了真实值（学科名、课次、路径、掌握行），就不是空模板。 */
 function detectBlank(p) {
-  if (!BLANK_MARKERS.some((m) => p.raw.includes(m))) return false;
+  const hasSections = p.info.trim() && p.handoff.trim() && p.mastery.trim() && p.index.trim();
+  if (!hasSections) return false;
+  const hasBlankMarker = BLANK_MARKERS.some((m) => p.raw.includes(m))
+    || (p.raw.includes('<学科名>') && p.raw.includes('#NN <课名>'));
+  if (!hasBlankMarker) return false;
 
   // 📋 学生信息：当前学科 / 目标 仍然是占位
   const subject = tableValue(p.info, '当前学科');
@@ -90,9 +94,11 @@ function detectBlank(p) {
   const masteryRows = parseTable(p.mastery).rows
     .filter((r) => !isPlaceholder(r[0] || '')).length > 0;
 
-  // 📚 课次索引：有没有形如 #N 的真实课次行
+  // 📚 课次索引：有没有形如 #N 的真实课次行（排除模板占位行如 `<Python #1>`）
   const indexRows = parseTable(p.index).rows.some((row) =>
-    /#\d+/.test(row[0] || '') && row.slice(1).some((value) => !isPlaceholder(value)));
+    !isPlaceholder(row[0] || '')
+    && /#\d+/.test(row[0] || '')
+    && row.slice(1).some((value) => !isPlaceholder(value)));
 
   return !(infoFilled || handoffFilled || masteryRows || indexRows);
 }
@@ -112,6 +118,7 @@ function isPlaceholder(v) {
   if (/^[—–-]/.test(t)) return true;
   if (/^`.+`$/.test(t) && /^`<[^>]*>`$/.test(t)) return true; // `<xxx>`
   if (/^<.*>$/.test(t)) return true;
+  if (/^`?#NN(?:-1)?\s+<[^>]+>`?$/.test(t)) return true; // `#NN <课名>` / `#NN-1 <上一课名>`
   // 自述尚未创建的路径只提示，不把待建状态当作缺失证据。
   if (/(?:^|[（(])\s*(?:待建|待发布|未创建|未发布|作答后(?:创建|生成)|还没建|not yet|to be created|pending)(?:$|[（(，,:：;；\s])/i.test(t)) return true;
   return false;
