@@ -138,7 +138,7 @@ The portable folder, Agent Skill, Windows desktop workbench, and DSH plugin shar
 | Call the tutor from any Agent Skills client | **Steps2Great-skill** (this repo) |
 | Open a self-contained Markdown folder anywhere | [StepsToGreat](https://github.com/wildcat430524/StepsToGreat/blob/main/README.en.md) |
 | Read, typeset math & answer per question on Windows | [STG Desk](https://github.com/wildcat430524/STG-Desk/blob/main/README.en.md) |
-| Use the native 3-pane learning workspace inside DSH | [dsh-stg-learning](https://github.com/wildcat430524/dsh-stg-learning) |
+| Use the native 3-pane learning workspace inside DSH | [dsh-stg](https://github.com/wildcat430524/dsh-stg) |
 
 ---
 

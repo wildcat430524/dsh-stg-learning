@@ -7,15 +7,15 @@
 <p><strong>Native DeepSeek Harness (DSH) plugin for StepsToGreat: read lessons, highlight-to-ask your tutor, build interactive mental models, save original answers per round, and evaluate right inside the study page.</strong></p>
 
 <p>
-  <a href="https://github.com/wildcat430524/dsh-stg-learning/releases/latest"><img src="https://img.shields.io/github/v/release/wildcat430524/dsh-stg-learning?style=flat-square&label=release&color=148A80" alt="GitHub Release"></a>
-  <a href="https://github.com/wildcat430524/dsh-stg-learning/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/wildcat430524/dsh-stg-learning/ci.yml?branch=main&style=flat-square&label=CI%20verify" alt="CI verify"></a>
-  <a href="https://github.com/wildcat430524/dsh-stg-learning/releases"><img src="https://img.shields.io/github/downloads/wildcat430524/dsh-stg-learning/total?style=flat-square&color=2563EB" alt="Downloads"></a>
+  <a href="https://github.com/wildcat430524/dsh-stg/releases/latest"><img src="https://img.shields.io/github/v/release/wildcat430524/dsh-stg?style=flat-square&label=release&color=148A80" alt="GitHub Release"></a>
+  <a href="https://github.com/wildcat430524/dsh-stg/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/wildcat430524/dsh-stg/ci.yml?branch=main&style=flat-square&label=CI%20verify" alt="CI verify"></a>
+  <a href="https://github.com/wildcat430524/dsh-stg/releases"><img src="https://img.shields.io/github/downloads/wildcat430524/dsh-stg/total?style=flat-square&color=2563EB" alt="Downloads"></a>
   <img src="https://img.shields.io/badge/DSH-0.2.1%20%7C%200.2.2--rc.5-0F766E?style=flat-square" alt="DSH Compatibility">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-4B5563?style=flat-square" alt="MIT License"></a>
 </p>
 
 <p>
-  <strong><a href="https://github.com/wildcat430524/dsh-stg-learning/releases/latest">Download Plugin (.tgz, v0.5.23)</a></strong> ·
+  <strong><a href="https://github.com/wildcat430524/dsh-stg/releases/latest">Download Plugin (.tgz, v0.5.23)</a></strong> ·
   <a href="#native-study-flow">Study Flow</a> ·
   <a href="#feature-gallery">Screenshots</a> ·
   <a href="#install-and-start-learning">Install</a> ·
@@ -31,7 +31,7 @@
 
 **Study StepsToGreat courses natively inside DeepSeek Harness (DSH).** Pick your learning space in the sidebar, read and answer round-by-round in the center workbench, and talk to your tutor in DSH's native session pane—all lessons, original answers, assessments, and bookmarked mental models stay inside your local study folder.
 
-> **[v0.5.23](https://github.com/wildcat430524/dsh-stg-learning/releases/tag/v0.5.23)** bundles **Steps2Great Skill 1.3.1** (mental-model-first tutoring & visual diagram guidelines) and passes **265 unit tests**, **40 isolated browser checks**, and **40 native host checks against DSH 0.2.2-rc.5** (compatible with DSH `0.2.1-rc.1–rc.5` and `0.2.2-rc.1–rc.5`). See [v0.5.23 release notes](docs/releases/v0.5.23.md) and [VERIFICATION.md](VERIFICATION.md).
+> **[v0.5.23](https://github.com/wildcat430524/dsh-stg/releases/tag/v0.5.23)** bundles **Steps2Great Skill 1.3.1** (mental-model-first tutoring & visual diagram guidelines) and passes **265 unit tests**, **40 isolated browser checks**, and **40 native host checks against DSH 0.2.2-rc.5** (compatible with DSH `0.2.1-rc.1–rc.5` and `0.2.2-rc.1–rc.5`). See [v0.5.23 release notes](docs/releases/v0.5.23.md) and [VERIFICATION.md](VERIFICATION.md).
 
 ---
 
@@ -103,7 +103,7 @@
 
 ## Install and Start Learning
 
-1. **Install the plugin**: download `dsh-stg-learning-*.tgz` from [GitHub Releases](https://github.com/wildcat430524/dsh-stg-learning/releases/latest), open DSH's Plugins page, install from local file, and enable it (restart DSH if prompted).
+1. **Install the plugin**: download the plugin package (`dsh-stg-*.tgz`) from [GitHub Releases](https://github.com/wildcat430524/dsh-stg/releases/latest), open DSH's Plugins page, install from local file, and enable it (restart DSH if prompted).
 2. **Open a learning space**: click Learning in the left sidebar—choose **New Study** to initialize a fresh folder, or **Import Existing StepsToGreat Folder** and pick your project root.
 3. **Start chatting**: enter what you want to learn or where you are stuck, pick Direct Start or Help Clarify Goal, click to open the tutor chat, review the draft, and send; after your first message, you enter the dual-pane workbench directly.
 
@@ -111,7 +111,7 @@
 <summary><strong>Install via DSH CLI</strong></summary>
 
 ```sh
-dsh plugin --profile desktop add /absolute/path/dsh-stg-learning-0.5.23.tgz
+dsh plugin --profile desktop add /absolute/path/dsh-stg-<version>.tgz
 ```
 
 </details>
@@ -148,7 +148,7 @@ This plugin shares the exact same local Markdown folder and mental models librar
 | [StepsToGreat](https://github.com/wildcat430524/StepsToGreat/blob/main/README.en.md) | Open protocol & folder format | Defines lessons, rounds, and profile structure ([Download ZIP](https://github.com/wildcat430524/StepsToGreat/archive/refs/heads/main.zip)) |
 | [Steps2Great-skill](https://github.com/wildcat430524/Steps2Great-skill/blob/main/README.en.md) | Agent Skill (`npx skills add`) | Supplies the bundled tutoring rules, diagram guidelines, and state checks used here |
 | [STG-Desk](https://github.com/wildcat430524/STG-Desk/blob/main/README.en.md) | Windows desktop workbench | Opens the exact same local study folder and mental models library for offline WYSIWYG reading & answering |
-| **dsh-stg-learning** (this repo) | DeepSeek Harness plugin | Embeds the workbench, interactive diagrams, quote-to-ask & session organizer natively inside DSH |
+| **dsh-stg** (this repo) | DeepSeek Harness plugin | Embeds the workbench, interactive diagrams, quote-to-ask & session organizer natively inside DSH |
 
 ---
 
@@ -199,7 +199,7 @@ npm test
 ```
 
 - Run `npm pack` to build the `.tgz` plugin archive. Browser and native host suites require setting `STG_ELECTRON_PATH` before running `npm run test:browser` or `npm run test:native`.
-- Please include plugin version, DSH version, and sanitized reproduction steps when reporting issues. [New Issue](https://github.com/wildcat430524/dsh-stg-learning/issues/new) · If this plugin helps your studies, consider leaving a ⭐ Star!
+- Please include plugin version, DSH version, and sanitized reproduction steps when reporting issues. [New Issue](https://github.com/wildcat430524/dsh-stg/issues/new) · If this plugin helps your studies, consider leaving a ⭐ Star!
 
 ## License
 

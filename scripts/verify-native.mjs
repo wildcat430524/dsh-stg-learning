@@ -28,11 +28,11 @@ await writeFile(path.join(workspaceDir, '.stg-desk', 'workbench.json'), JSON.str
   lastDocumentPath: '我的学习/学科/Python/01-列表与切片/第二轮_教学引导.md',
   lastView: 'answer',
 }, null, 2));
-await symlink(packageDir, path.join(profileDir, 'node_modules', 'dsh-stg-learning'), process.platform === 'win32' ? 'junction' : 'dir');
+await symlink(packageDir, path.join(profileDir, 'node_modules', 'dsh-stg'), process.platform === 'win32' ? 'junction' : 'dir');
 await writeFile(path.join(profileDir, 'package.json'), JSON.stringify({
   name: 'stg-isolated-acceptance', private: true,
-  dependencies: { 'dsh-stg-learning': `file:${packageDir.replaceAll('\\', '/')}` },
-  dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', 'dsh-stg-learning'] } },
+  dependencies: { 'dsh-stg': `file:${packageDir.replaceAll('\\', '/')}` },
+  dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', 'dsh-stg'] } },
 }, null, 2));
 await writeFile(path.join(profileDir, 'cordis.patch.yml'), `- id: web-runtime
   config:

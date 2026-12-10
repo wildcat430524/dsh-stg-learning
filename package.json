@@ -1,5 +1,5 @@
 {
-  "name": "dsh-stg-learning",
+  "name": "dsh-stg",
   "version": "0.5.23",
   "description": "DSH 原生 STG 学习工作台：课程、文档、作答、复习与导师会话",
   "type": "module",
@@ -66,10 +66,10 @@
     "semver": "7.8.5"
   },
   "repository": {
-    "url": "https://github.com/wildcat430524/dsh-stg-learning.git",
+    "url": "https://github.com/wildcat430524/dsh-stg.git",
     "type": "git"
   },
-  "homepage": "https://github.com/wildcat430524/dsh-stg-learning",
+  "homepage": "https://github.com/wildcat430524/dsh-stg",
   "dependencies": {
     "@tiptap/core": "3.31.4",
     "@tiptap/extension-image": "3.31.4",

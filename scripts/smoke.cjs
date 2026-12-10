@@ -1,7 +1,7 @@
 // Runs this plugin's UI in an isolated Electron fixture; no user DSH/lesson data.
 const {app,BrowserWindow}=require('electron');
 const fs=require('node:fs/promises');const path=require('node:path');const os=require('node:os');const assert=require('node:assert/strict');
-app.setPath('userData',path.join(os.tmpdir(),'dsh-stg-plugin-smoke-'+Date.now()));
+app.setPath('userData',path.join(os.tmpdir(),'dsh-stg-smoke-'+Date.now()));
 app.disableHardwareAcceleration();
 app.whenReady().then(async()=>{
   const w=new BrowserWindow({width:1200,height:870,show:false,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}});
@@ -32,7 +32,7 @@ app.whenReady().then(async()=>{
     await evalJS("document.querySelector('.stgl-pin').click()");
     assert.equal(await evalJS("document.querySelector('.stgl-pin').getAttribute('aria-pressed')"),'true');
     await evalJS("document.querySelector('.stgl-workspace-meta button[aria-pressed]').click()");
-    assert.equal(await evalJS("JSON.parse(localStorage.getItem('dsh-stg-learning.v1')).workspaces.w1.enabled"),true);
+    assert.equal(await evalJS("JSON.parse(localStorage.getItem('dsh-stg.v1')).workspaces.w1.enabled"),true);
     await evalJS("document.querySelectorAll('.stgl-tabs button')[2].click()");
     assert.equal(await evalJS("document.querySelectorAll('.stgl-card').length"),0);
     assert.equal(await evalJS("document.querySelector('.stgl-empty h2').textContent"),'没有符合条件的会话');

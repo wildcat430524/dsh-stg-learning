@@ -7,15 +7,15 @@
 <p><strong>DeepSeek Harness（DSH）原生学习插件：在熟悉的对话界面里同屏读课、划词问导师、逐题留档原答、构建交互思维模型并页内完成评估。</strong></p>
 
 <p>
-  <a href="https://github.com/wildcat430524/dsh-stg-learning/releases/latest"><img src="https://img.shields.io/github/v/release/wildcat430524/dsh-stg-learning?style=flat-square&label=release&color=148A80" alt="GitHub Release"></a>
-  <a href="https://github.com/wildcat430524/dsh-stg-learning/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/wildcat430524/dsh-stg-learning/ci.yml?branch=main&style=flat-square&label=CI%20verify" alt="构建与测试"></a>
-  <a href="https://github.com/wildcat430524/dsh-stg-learning/releases"><img src="https://img.shields.io/github/downloads/wildcat430524/dsh-stg-learning/total?style=flat-square&color=2563EB" alt="累计下载"></a>
+  <a href="https://github.com/wildcat430524/dsh-stg/releases/latest"><img src="https://img.shields.io/github/v/release/wildcat430524/dsh-stg?style=flat-square&label=release&color=148A80" alt="GitHub Release"></a>
+  <a href="https://github.com/wildcat430524/dsh-stg/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/wildcat430524/dsh-stg/ci.yml?branch=main&style=flat-square&label=CI%20verify" alt="构建与测试"></a>
+  <a href="https://github.com/wildcat430524/dsh-stg/releases"><img src="https://img.shields.io/github/downloads/wildcat430524/dsh-stg/total?style=flat-square&color=2563EB" alt="累计下载"></a>
   <img src="https://img.shields.io/badge/DSH-0.2.1%20%7C%200.2.2--rc.5-0F766E?style=flat-square" alt="兼容 DSH 版本">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-4B5563?style=flat-square" alt="MIT 许可证"></a>
 </p>
 
 <p>
-  <strong><a href="https://github.com/wildcat430524/dsh-stg-learning/releases/latest">下载插件包 (v0.5.23)</a></strong> ·
+  <strong><a href="https://github.com/wildcat430524/dsh-stg/releases/latest">下载插件包 (v0.5.23)</a></strong> ·
   <a href="#原生学习闭环">学习闭环</a> ·
   <a href="#界面功能全景">界面全景</a> ·
   <a href="#安装并开始学习">快速安装</a> ·
@@ -31,7 +31,7 @@
 
 **在 DeepSeek Harness（DSH）里原生学习 StepsToGreat 课程。** 从你真正想解决的问题起步，左侧进入学习空间、中间沉浸式阅读与逐题作答、右侧连接完整 DSH 导师会话；课程、原答、评估证据与思维模型全部保存在你自己的本地学习目录中。
 
-> 当前版本 **[v0.5.23](https://github.com/wildcat430524/dsh-stg-learning/releases/tag/v0.5.23)** 内置 **Steps2Great Skill 1.3.1**（融合心智模型优先教学与图解规范），已在 **DSH 0.2.2-rc.5** 隔离宿主通过 **40 项原生检查**、**40 项隔离浏览器验收**与 **265 项单元测试**（兼容 DSH 0.2.1-rc.1–rc.5 及 0.2.2-rc.1–rc.5）。详见 [v0.5.23 发布说明](docs/releases/v0.5.23.md) 与 [验收记录](VERIFICATION.md)。
+> 当前版本 **[v0.5.23](https://github.com/wildcat430524/dsh-stg/releases/tag/v0.5.23)** 内置 **Steps2Great Skill 1.3.1**（融合心智模型优先教学与图解规范），已在 **DSH 0.2.2-rc.5** 隔离宿主通过 **40 项原生检查**、**40 项隔离浏览器验收**与 **265 项单元测试**（兼容 DSH 0.2.1-rc.1–rc.5 及 0.2.2-rc.1–rc.5）。详见 [v0.5.23 发布说明](docs/releases/v0.5.23.md) 与 [验收记录](VERIFICATION.md)。
 
 ---
 
@@ -103,7 +103,7 @@
 
 ## 安装并开始学习
 
-1. **安装插件**：从 [GitHub Releases](https://github.com/wildcat430524/dsh-stg-learning/releases/latest) 下载 `dsh-stg-learning-*.tgz`，打开 DSH 的「插件」页选择从本地文件安装并启用（若提示重启，保存当前工作后重启 DSH）。
+1. **安装插件**：从 [GitHub Releases](https://github.com/wildcat430524/dsh-stg/releases/latest) 下载插件包（`dsh-stg-*.tgz`），打开 DSH 的「插件」页选择从本地文件安装并启用（若提示重启，保存当前工作后重启 DSH）。
 2. **打开学习空间**：从左侧边栏进入「学习」——新用户选 **「新学习」** 创建空白档案与目录；已有 StepsToGreat 目录选 **「导入已有 StepsToGreat 文件夹」** 并选中根目录。
 3. **写下目标或直接开课**：首次开场可填写主题或眼前的具体卡点，选「直接开始」或「帮我理清目标」，点「和老师聊聊」检查草稿后发送；发出第一句后即可直接进入双栏学习工作台。
 
@@ -111,7 +111,7 @@
 <summary><strong>使用 DSH CLI 命令行安装</strong></summary>
 
 ```sh
-dsh plugin --profile desktop add /absolute/path/dsh-stg-learning-0.5.23.tgz
+dsh plugin --profile desktop add /absolute/path/dsh-stg-<version>.tgz
 ```
 
 </details>
@@ -148,7 +148,7 @@ dsh plugin --profile desktop add /absolute/path/dsh-stg-learning-0.5.23.tgz
 | [StepsToGreat](https://github.com/wildcat430524/StepsToGreat) | 开放教学协议与文件夹框架 | 定义学习目录、轮次规范与档案结构，可 [下载学习框架 ZIP](https://github.com/wildcat430524/StepsToGreat/archive/refs/heads/main.zip) |
 | [Steps2Great-skill](https://github.com/wildcat430524/Steps2Great-skill) | Agent Skill (`npx skills add`) | 提供工作台内置的导师教学协议、图解规范与状态校验 |
 | [STG-Desk](https://github.com/wildcat430524/STG-Desk) | Windows 独立桌面工作台 | 可与本插件直接打开同一个学习文件夹，共用 Markdown 与思维模型库 |
-| **dsh-stg-learning**（本仓库） | DeepSeek Harness 原生插件 | 在 DSH 内部集成课程工作台、交互图解、划词提问与可恢复导师会话管理 |
+| **dsh-stg**（本仓库） | DeepSeek Harness 原生插件 | 在 DSH 内部集成课程工作台、交互图解、划词提问与可恢复导师会话管理 |
 
 ---
 
@@ -199,7 +199,7 @@ npm test
 ```
 
 - 运行 `npm pack` 生成 `.tgz` 安装包；浏览器及原生宿主验收需设置本机 Electron 路径 `STG_ELECTRON_PATH` 后运行 `npm run test:browser` 或 `npm run test:native`。
-- 提交 Bug 或建议时请附上插件版本、DSH 版本与脱敏复现步骤。[提交 Issue](https://github.com/wildcat430524/dsh-stg-learning/issues/new) · 如果这个插件帮到了你，欢迎点一颗 ⭐ Star！
+- 提交 Bug 或建议时请附上插件版本、DSH 版本与脱敏复现步骤。[提交 Issue](https://github.com/wildcat430524/dsh-stg/issues/new) · 如果这个插件帮到了你，欢迎点一颗 ⭐ Star！
 
 ## 许可证
 

@@ -14,7 +14,7 @@ sheet.walkRules(rule=>{
   if(rule.selector.includes('.katex'))rule.selectors=rule.selectors.map(selector=>`:where([data-stg-workbench], .stgw-rich) ${selector}`);
 });
 css=sheet.toString().replace(/KaTeX_/g,'STGKaTeX_');
-await writeFile('lib/client.js', `window.__ModuleLoader__.load({id:"dsh-stg-learning",factory:(require)=>{const module={exports:{}};const exports=module.exports;\n${js.text}\nconst __apply=module.exports.apply;const __styledApply=ctx=>{ctx.effect(()=>{const s=document.createElement('style');s.dataset.plugin='stg-editor';s.textContent=${JSON.stringify(css)};document.head.append(s);return()=>s.remove();},'stg-editor: scoped CSS');return __apply(ctx);};\nreturn {...module.exports,apply:__styledApply};}});\n`);
+await writeFile('lib/client.js', `window.__ModuleLoader__.load({id:"dsh-stg",factory:(require)=>{const module={exports:{}};const exports=module.exports;\n${js.text}\nconst __apply=module.exports.apply;const __styledApply=ctx=>{ctx.effect(()=>{const s=document.createElement('style');s.dataset.plugin='stg-editor';s.textContent=${JSON.stringify(css)};document.head.append(s);return()=>s.remove();},'stg-editor: scoped CSS');return __apply(ctx);};\nreturn {...module.exports,apply:__styledApply};}});\n`);
 console.log(`Built native STG workbench (${Math.round(js.contents.length/1024)} KiB JS, ${Math.round(css.length/1024)} KiB scoped editor CSS).`);
 await mkdir('artifacts',{recursive:true});
 await writeFile('artifacts/build-meta.json',JSON.stringify(result.metafile,null,2));

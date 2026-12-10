@@ -138,7 +138,7 @@ node scripts/update.mjs --root "./我的学习项目" --check
 | 在支持 Agent Skills 的客户端里一行装好即用 | **Steps2Great-skill**（本仓库） |
 | 打开一个纯 Markdown 文件夹直接自学 | [StepsToGreat](https://github.com/wildcat430524/StepsToGreat) |
 | 在 Windows 桌面端所见即所得阅读、编辑公式与按题作答 | [STG Desk](https://github.com/wildcat430524/STG-Desk) |
-| 在 DeepSeek Harness 内使用原生学习工作台与导师会话 | [dsh-stg-learning](https://github.com/wildcat430524/dsh-stg-learning) |
+| 在 DeepSeek Harness 内使用原生学习工作台与导师会话 | [dsh-stg](https://github.com/wildcat430524/dsh-stg) |
 
 ---
 

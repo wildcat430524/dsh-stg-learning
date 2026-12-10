@@ -10,8 +10,10 @@ import { ArchiveConfirm, archiveConfirmCSS } from './workbench/ArchiveConfirm.js
 import { archiveFailureMessage, archiveTitle } from './session-archive.js';
 import 'katex/dist/katex.css';
 
-const KEY = 'dsh-stg-learning.v1';
-const APP_KEY = 'dsh-stg-learning.app.v1';
+const KEY = 'dsh-stg.v1';
+const LEGACY_KEY = 'dsh-stg-learning.v1';
+const APP_KEY = 'dsh-stg.app.v1';
+const LEGACY_APP_KEY = 'dsh-stg-learning.app.v1';
 const WORKSPACE_KEY = 'stg-learning.space.v2';
 const STG_PROJECT = 'https://github.com/wildcat430524/STG-Desk';
 const STEPS_PROJECT = 'https://github.com/wildcat430524/StepsToGreat';
@@ -20,7 +22,7 @@ function ProjectLink({ href, children, ...props }) {
   // The browser/Electron still performs the anchor's normal new-window action.
   return <a {...props} href={href} target="_blank" rel="noopener noreferrer" onClick={event => event.stopPropagation()}>{children}</a>;
 }
-function readMetadata() { try { return normalizeMetadata(JSON.parse(localStorage.getItem(KEY))); } catch { return normalizeMetadata(null); } }
+function readMetadata() { try { return normalizeMetadata(JSON.parse(localStorage.getItem(KEY) ?? localStorage.getItem(LEGACY_KEY))); } catch { return normalizeMetadata(null); } }
 function useSource(source) {
   const store = useMemo(() => ({ subscribe: f => source.subscribe(f), get: () => source.getSnapshot() }), [source]);
   return useSyncExternalStore(store.subscribe, store.get, store.get);
@@ -49,7 +51,7 @@ export function LearningPanel({ services }) {
     return () => abort.abort();
   }, [services, workspaces.items]);
   const [metadata, setMetadata] = useState(readMetadata), [selected, setSelected] = useState(() => { try { return localStorage.getItem(WORKSPACE_KEY) || ''; } catch { return ''; } }), [query, setQuery] = useState('');
-  const [notice, setNotice] = useState(''), [busy, setBusy] = useState(false), [app, setApp] = useState(() => { try { return localStorage.getItem(APP_KEY) || ''; } catch { return ''; } });
+  const [notice, setNotice] = useState(''), [busy, setBusy] = useState(false), [app, setApp] = useState(() => { try { return localStorage.getItem(APP_KEY) ?? localStorage.getItem(LEGACY_APP_KEY) ?? ''; } catch { return ''; } });
   const [stageFilter,setStageFilter]=useState('all'),[pinnedOnly,setPinnedOnly]=useState(false),[showCollab,setShowCollab]=useState(false);
   const metadataRef = useRef(metadata);
   metadataRef.current = metadata;
@@ -112,7 +114,7 @@ export function LearningPanel({ services }) {
     });
   }
   useEffect(() => {
-    const listener = e => { if(e.key === KEY) setMetadata(readMetadata()); };
+    const listener = e => { if(e.key === KEY || e.key === LEGACY_KEY) setMetadata(readMetadata()); };
     window.addEventListener('storage',listener); return () => window.removeEventListener('storage',listener);
   }, []);
   if (sessions.phase !== 'ready' || workspaces.phase !== 'ready') return <div className="stgl-page"><div className="stgl-loading">正在读取 DSH 工作区与会话…</div><button onClick={()=>services.layout.selectPanel(null)}>返回对话</button></div>;
@@ -143,7 +145,7 @@ export function LearningPanel({ services }) {
 export const inject = ['slots','sessions','workspaces','uiWorkspace','layout','remote','uiSession','conversation'];
 export function apply(ctx) {
   const handoff = applyNative(ctx,{renderDocumentEditor:props=><RichEditor {...props}/>,onManageSessions:()=>ctx.layout.selectPanel('stg-learning-sessions')});
-  ctx.effect(() => { const style=document.createElement('style');style.dataset.plugin='dsh-stg-learning';style.textContent=css+archiveConfirmCSS;document.head.append(style);return()=>style.remove(); },'stg-learning: scoped styles');
+  ctx.effect(() => { const style=document.createElement('style');style.dataset.plugin='dsh-stg';style.textContent=css+archiveConfirmCSS;document.head.append(style);return()=>style.remove(); },'stg-learning: scoped styles');
   const services={api:createWorkbenchApi(),sessions:ctx.sessions,workspaces:ctx.workspaces,uiWorkspace:ctx.uiWorkspace,layout:ctx.layout,remote:ctx.remote,archive:handoff.archive,restore:handoff.restore};
   ctx.slots.inject('main',()=>ctx.slots.register({name:'main',key:'stg-learning-sessions',inject:()=>({services})},LearningPanel));
 }

@@ -20,11 +20,11 @@ const workspaceDir = path.join(run, 'learning');
 await mkdir(path.join(profileDir, 'node_modules'), { recursive: true });
 await cp(path.join(root, 'demo', 'StepsToGreat'), workspaceDir, { recursive: true });
 await writeFile(path.join(workspaceDir, '.steps2great.json'), JSON.stringify({ version: 1, skill: 'steps2great' }));
-await symlink(packageDir, path.join(profileDir, 'node_modules', 'dsh-stg-learning'), process.platform === 'win32' ? 'junction' : 'dir');
+await symlink(packageDir, path.join(profileDir, 'node_modules', 'dsh-stg'), process.platform === 'win32' ? 'junction' : 'dir');
 await writeFile(path.join(profileDir, 'package.json'), JSON.stringify({
   name: 'stg-session-acceptance', private: true,
-  dependencies: { 'dsh-stg-learning': `file:${packageDir.replaceAll('\\', '/')}` },
-  dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', 'dsh-stg-learning'] } },
+  dependencies: { 'dsh-stg': `file:${packageDir.replaceAll('\\', '/')}` },
+  dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', 'dsh-stg'] } },
 }, null, 2));
 await writeFile(path.join(profileDir, 'cordis.patch.yml'), `- id: web-runtime
   config:
