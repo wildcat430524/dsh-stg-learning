@@ -46,7 +46,7 @@
 </p>
 
 - **In-page evaluation & zero hidden messages**: kickoff prompts, highlighted quotes, and evaluation requests are staged as readable plain-text locators in the DSH composer for you to review and send. Requesting evaluation keeps you on the active round and opens the docked tutor pane beside your answers, replacing untouched unsent requests instead of stacking them.
-- **Interactive diagrams, Inquiry Map & Blind Retell**: ships a deterministic declarative diagram compiler (5 layouts, step-by-step walkthroughs, zoom lightbox, and forgiving JSON/SVG repair) plus automatic Mermaid `flowchart`/`sequenceDiagram` rendering, a shared Mental Models library (`.stg-desk/mental-models.json`), branching deep-dive Inquiry Map, and side-by-side Blind Retell diagnostics.
+- **Interactive diagrams, safe local SVG, Inquiry Map & Blind Retell**: ships a deterministic declarative diagram compiler (5 layouts, step-by-step walkthroughs, zoom lightbox, forgiving `<!--stg-visual-->` shorthand/JSON repair, and streaming placeholder masking), automatic Mermaid `flowchart`/`sequenceDiagram` rendering, and sandboxed local `.svg` image rendering alongside a shared Mental Models library (`.stg-desk/mental-models.json`), branching deep-dive Inquiry Map, and side-by-side Blind Retell diagnostics.
 - **Continuity across reading & answering**: remembers scroll positions per document and round start without skipping lesson explanations; pre-fills saved answers for direct revision with one-click undo (new saves append while preserving original attempts); enters a guided dual-pane empty workbench right after your first kickoff message.
 - **On-demand context**: the bundled tutoring Skill routes ordinary Q&A, deep-dive branches, hints, formal grading, and resuming separately while preserving every raw answer and revision.
 
@@ -72,7 +72,7 @@
     </td>
     <td width="50%" valign="top">
       <img src="docs/screenshots/reader-dark.png" alt="Dark theme reader with syntax highlighting"><br>
-      <sub><strong>Light & Dark Reader + WYSIWYG Editing.</strong> Supports KaTeX formulas, tables, local images (PNG/JPEG/GIF/WebP), inline interactive diagrams, and syntax-highlighted code blocks with copy buttons.</sub>
+      <sub><strong>Light & Dark Reader + WYSIWYG Editing.</strong> Supports KaTeX formulas, tables, local images (PNG/JPEG/GIF/WebP/AVIF & safe SVG), inline interactive diagrams, and syntax-highlighted code blocks with copy buttons.</sub>
     </td>
   </tr>
   <tr>
@@ -127,7 +127,7 @@ dsh plugin --profile desktop add /absolute/path/dsh-stg-<version>.tgz
 | Unsaved edits, answer drafts & reading positions | Local browser storage used by DSH (external edits alert you and preserve your draft) |
 | Tutor threads, models & accounts | Managed natively by DeepSeek Harness |
 
-> Supports UTF-8 Markdown & TXT up to 8 MiB per file, including KaTeX math, code, tables, declarative interactive diagrams/Mermaid, and local PNG/JPEG/GIF/WebP images. Convert PDF/Word files to Markdown first.
+> Supports UTF-8 Markdown & TXT up to 8 MiB per file, including KaTeX math, code, tables, declarative interactive diagrams/Mermaid, and local PNG/JPEG/GIF/WebP/AVIF & safe SVG images. Convert PDF/Word files to Markdown first.
 
 ---
 
