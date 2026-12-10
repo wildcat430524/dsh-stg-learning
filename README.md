@@ -15,7 +15,7 @@
 </p>
 
 <p>
-  <strong><a href="https://github.com/wildcat430524/dsh-stg/releases/latest">下载插件包 (v0.5.23)</a></strong> ·
+  <strong><a href="https://github.com/wildcat430524/dsh-stg/releases/latest">下载插件包 (v0.5.24)</a></strong> ·
   <a href="#原生学习闭环">学习闭环</a> ·
   <a href="#界面功能全景">界面全景</a> ·
   <a href="#安装并开始学习">快速安装</a> ·
@@ -31,7 +31,7 @@
 
 **在 DeepSeek Harness（DSH）里原生学习 StepsToGreat 课程。** 从你真正想解决的问题起步，左侧进入学习空间、中间沉浸式阅读与逐题作答、右侧连接完整 DSH 导师会话；课程、原答、评估证据与思维模型全部保存在你自己的本地学习目录中。
 
-> 当前版本 **[v0.5.23](https://github.com/wildcat430524/dsh-stg/releases/tag/v0.5.23)** 内置 **Steps2Great Skill 1.3.1**（融合心智模型优先教学与图解规范），已在 **DSH 0.2.2-rc.5** 隔离宿主通过 **40 项原生检查**、**40 项隔离浏览器验收**与 **265 项单元测试**（兼容 DSH 0.2.1-rc.1–rc.5 及 0.2.2-rc.1–rc.5）。详见 [v0.5.23 发布说明](docs/releases/v0.5.23.md) 与 [验收记录](VERIFICATION.md)。
+> 当前版本 **[v0.5.24](https://github.com/wildcat430524/dsh-stg/releases/tag/v0.5.24)** 内置 **Steps2Great Skill 1.3.1**（融合心智模型优先教学与图解规范），支持本地安全 `.svg` 图片渲染与宽容 `<!--stg-visual-->` 图解解析，通过 **273 项单元测试**、**40 项隔离浏览器验收**与 **40 项 DSH 隔离宿主原生检查**（兼容 DSH 0.2.1-rc.1–rc.5 及 0.2.2-rc.1–rc.5）。详见 [v0.5.24 发布说明](docs/releases/v0.5.24.md) 与 [验收记录](VERIFICATION.md)。
 
 ---
 

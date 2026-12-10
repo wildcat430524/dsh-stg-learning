@@ -57,8 +57,8 @@ export function useReadingTransition(surface, location, ready) {
     // Query again at the action boundary: media changes can precede their event
     // delivery in a background renderer or immediately after an OS setting change.
     if (!reduced && !matchMedia('(prefers-reduced-motion: reduce)').matches && surface.current?.animate) animation.current = surface.current.animate(
-      [{ opacity: 0.72, translate: '0 4px' }, { opacity: 1, translate: '0 0' }],
-      { duration: 160, easing: 'cubic-bezier(.2,.9,.22,1)' },
+      [{ opacity: 0.6, translate: '0 6px' }, { opacity: 1, translate: '0 0' }],
+      { duration: 240, easing: 'cubic-bezier(.16,1,.3,1)' },
     );
     return () => animation.current?.cancel();
   }, [location, ready, reduced, surface]);

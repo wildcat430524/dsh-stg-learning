@@ -1,6 +1,8 @@
 import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import DOMPurify from 'dompurify';
 import { extractTeachingVisuals } from '../teaching-visual.js';
+import { finalizeTextNode } from './visual-text-mask.js';
+import { motionCSS, tokensCSS } from './design-tokens.js';
 import { sanitizeVisualSvg } from '../svg-sanitize.js';
 import {
   ZOOM_LEVELS,
@@ -26,7 +28,9 @@ export function ensureTeachingVisualsStyle(doc = typeof document !== 'undefined'
   if (!style) {
     style = doc.createElement('style');
     style.id = STYLE_ID;
-    style.textContent = teachingVisualsCSS;
+    // Tokens travel with the visuals: diagrams also render inside the plain DSH
+    // conversation, where no learning-workbench stylesheet is mounted.
+    style.textContent = tokensCSS + motionCSS + teachingVisualsCSS;
     doc.head.append(style);
   }
 }
@@ -40,8 +44,8 @@ export function visualBookmarkPayload(data, meta = {}) {
     return {
       kind: 'retell',
       title: panel.title && panel.title !== '修正后的模型' ? panel.title : data.title,
-      summary: data.summary,
-      alt: panel.alt || data.summary,
+      summary: data.summary || data.takeaway || panel.alt || data.title,
+      alt: panel.alt || data.summary || data.title,
       takeaway: data.takeaway || '',
       svg: panel.svg,
       ...meta,
@@ -51,8 +55,8 @@ export function visualBookmarkPayload(data, meta = {}) {
   return {
     kind: data.type,
     title: data.title,
-    summary: data.summary,
-    alt: data.alt || data.summary,
+    summary: data.summary || data.takeaway || data.alt || data.title,
+    alt: data.alt || data.summary || data.title,
     takeaway: data.takeaway || '',
     svg: data.svg,
     ...(data.type === 'walkthrough' ? { steps: data.steps } : {}),
@@ -392,20 +396,38 @@ export function TeachingVisualCard({
     else if (event.key === 'End') { event.preventDefault(); select(data.steps.length - 1); }
   };
 
+  if (data.type === 'fallback') {
+    return <figure className={`stgt-diagram stgt-diagram-fallback${compact ? ' stgt-diagram-compact' : ''}`} aria-label={data.title}>
+      <figcaption className="stgt-diagram-head">
+        <div className="stgt-diagram-title-block">
+          <div className="stgt-diagram-title-row">
+            <strong>{data.title}</strong>
+            <span className="stgv-pill stgv-pill-muted" title="这张图没能画出来，先按文字列出要点">文字版</span>
+          </div>
+          {data.summary && <p>{data.summary}</p>}
+        </div>
+      </figcaption>
+      {!!data.points?.length && <ul className="stgv-fallback-points">
+        {data.points.map((point, i) => <li key={i}>{point}</li>)}
+      </ul>}
+      {data.takeaway && <p className="stgv-takeaway"><span className="stgv-takeaway-tag">推一步</span><span>{data.takeaway}</span></p>}
+    </figure>;
+  }
+
   if (data.type === 'draw') {
     return <>
       <figure className={`stgt-diagram stgt-diagram-draw${compact ? ' stgt-diagram-compact' : ''}`} aria-label={data.title}>
         {hideHeader ? (data.summary && <p className="stgv-lightbox-summary">{data.summary}</p>) : <figcaption className="stgt-diagram-head">
           <div className="stgt-diagram-title-block">
             <strong>{data.title}</strong>
-            <p>{data.summary}</p>
+            {data.summary && <p>{data.summary}</p>}
           </div>
           {actions}
         </figcaption>}
         {renderInner(expanded)}
       </figure>
       {canZoom && <DiagramLightbox open={zoomOpen} onClose={closeZoom} title={data.title} zoom={zoomLevel} onZoomChange={setZoomLevel}>
-        <p className="stgv-lightbox-summary">{data.summary}</p>
+        {data.summary && <p className="stgv-lightbox-summary">{data.summary}</p>}
         {renderInner(true)}
       </DiagramLightbox>}
     </>;
@@ -421,7 +443,7 @@ export function TeachingVisualCard({
               <strong>{data.title}</strong>
               <span className="stgv-step-counter">{selected + 1} / {data.steps.length}{current?.label ? ` · ${current.label}` : ''}</span>
             </div>
-            <p>{data.summary}</p>
+            {data.summary && <p>{data.summary}</p>}
           </div>
           {actions}
         </figcaption>}
@@ -435,7 +457,7 @@ export function TeachingVisualCard({
         onZoomChange={setZoomLevel}
         onKeyDown={handleWalkthroughKey}
       >
-        <p className="stgv-lightbox-summary">{data.summary}</p>
+        {data.summary && <p className="stgv-lightbox-summary">{data.summary}</p>}
         {renderInner(true)}
       </DiagramLightbox>}
     </>;
@@ -451,14 +473,14 @@ export function TeachingVisualCard({
               <strong>{data.title}</strong>
               <span className={`stgv-pill stgv-pill-${badge.tone}`}><span className={`stgv-dot-mark stgv-dot-${badge.tone}`} aria-hidden="true"/>{badge.label}</span>
             </div>
-            <p>{data.summary}</p>
+            {data.summary && <p>{data.summary}</p>}
           </div>
           {actions}
         </figcaption>}
         {renderInner(expanded)}
       </figure>
       {canZoom && <DiagramLightbox open={zoomOpen} onClose={closeZoom} title={data.title} zoom={zoomLevel} onZoomChange={setZoomLevel}>
-        <p className="stgv-lightbox-summary">{data.summary}</p>
+        {data.summary && <p className="stgv-lightbox-summary">{data.summary}</p>}
         {renderInner(true)}
       </DiagramLightbox>}
     </>;
@@ -469,7 +491,7 @@ export function TeachingVisualCard({
       <figcaption className="stgt-diagram-head">
         <div className="stgt-diagram-title-block">
           <strong>{data.title}</strong>
-          <p>{data.summary}</p>
+          {data.summary && <p>{data.summary}</p>}
         </div>
       </figcaption>
       <div className="stgv-compare-wrap">
@@ -504,7 +526,7 @@ export function TeachingVisualCard({
           {data.type === 'bars' && data.unit && <span className="stgv-meta-unit">{data.unit}</span>}
           {data.type === 'steps' && <span className="stgv-step-counter">{selected + 1} / {data.items.length}</span>}
         </div>
-        <p>{data.summary}</p>
+        {data.summary && <p>{data.summary}</p>}
       </div>
     </figcaption>
     <div className="stgt-diagram-items" role="group" aria-label="选择查看说明">
@@ -542,29 +564,30 @@ export function TeachingVisuals({ turn, seq, sessionId, api = null, resolveWorks
   const surface = useRef(null);
   const closing = turn?.data?.get('turn-tail')?.closing;
   const text = closing?.blocks?.filter(block => block.kind === 'text').map(block => block.text).join('\n') || '';
-  const diagrams = useMemo(() => extractTeachingVisuals(text), [text]);
+  // json / mermaid fences only count as visuals in learning (tutor) sessions.
+  const tutor = Boolean(resolveWorkspaceId?.(sessionId));
+  const diagrams = useMemo(() => extractTeachingVisuals(text, { chat: true, final: true, tutor }), [text, tutor]);
+  const hasMarker = useMemo(() => /<!--[ \t]*stg[-_ ]?visual\b/i.test(text), [text]);
   const [savedMap, setSavedMap] = useState({});
   const [savingKey, setSavingKey] = useState('');
   const [bookmarkError, setBookmarkError] = useState('');
 
   useLayoutEffect(() => {
-    if (!diagrams.length || !surface.current) return;
+    if ((!diagrams.length && !hasMarker) || !surface.current) return;
     ensureTeachingVisualsStyle(surface.current.ownerDocument);
-    const markers = [...text.matchAll(/^<!--stg-visual[ \t]*\r?\n([\s\S]*?)\r?\n-->[ \t]*\r?$/gm)]
-      .filter(match => extractTeachingVisuals(match[0]).length)
-      .map(match => match[0]);
     const row = surface.current.closest('[data-chat-flow-kind="turn-tail"]');
     const previous = row?.previousElementSibling;
     if (previous?.dataset.chatFlowKind !== 'assistant-step' || previous.dataset.chatTurn !== row.dataset.chatTurn) return;
-    const walker = document.createTreeWalker(previous, NodeFilter.SHOW_TEXT);
-    const changed = [];
+    // Markers whose card renders below disappear from the answer; one that
+    // cannot render is shown as written instead of a lingering placeholder.
+    const walker = previous.ownerDocument.createTreeWalker(previous, NodeFilter.SHOW_TEXT);
+    const undo = [];
     while (walker.nextNode()) {
-      const node = walker.currentNode, original = node.data;
-      const display = markers.reduce((value, marker) => value.replace(marker, ''), original);
-      if (display !== original) { node.data = display; changed.push({ node, original, display }); }
+      const revert = finalizeTextNode(walker.currentNode);
+      if (revert) undo.push(revert);
     }
-    return () => changed.forEach(({ node, original, display }) => { if (node.data === display) node.data = original; });
-  }, [text, diagrams.length]);
+    return () => undo.forEach(revert => revert());
+  }, [text, diagrams.length, hasMarker]);
 
   useEffect(() => { setBookmarkError(''); }, [sessionId, seq]);
 
@@ -592,7 +615,7 @@ export function TeachingVisuals({ turn, seq, sessionId, api = null, resolveWorks
     }
   }
 
-  if (!diagrams.length) return null;
+  if (!diagrams.length) return hasMarker ? <div ref={surface} hidden/> : null;
   const canPersist = Boolean(api?.saveModel && resolveWorkspaceId?.(sessionId));
   return <div className="stgt-diagrams" ref={surface}>
     {bookmarkError && <p className="stgv-error" role="alert">{bookmarkError}</p>}
@@ -744,7 +767,7 @@ html[data-stg-palette=classic] body[data-ds-dark-theme] .stgv-lightbox{
 .stgv-bookmark,.stgv-action-btn{
   display:inline-flex;align-items:center;gap:5px;flex-shrink:0;height:26px;padding:0 8px;
   border:0;border-radius:7px;background:transparent;color:var(--ink-2);
-  font:500 12px/1 inherit;cursor:pointer;white-space:nowrap;
+  font-family:inherit;font-weight:500;font-size:12px;line-height:1;cursor:pointer;white-space:nowrap;
   transition:background-color .14s ease,color .14s ease,transform .1s ease-out
 }
 .stgv-bookmark svg,.stgv-action-btn svg,.stgv-step-replay svg{vertical-align:-.125em}
@@ -801,7 +824,7 @@ html[data-stg-palette=classic] body[data-ds-dark-theme] .stgv-lightbox{
 .stgv-stepper{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding-top:10px;box-shadow:inset 0 1px 0 var(--stg-hair-subtle,rgba(25,24,22,.06))}
 .stgv-step-btn{
   display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 11px;border:0;border-radius:7px;
-  background:transparent;color:var(--ink-2);font:500 12px/1 inherit;cursor:pointer;
+  background:transparent;color:var(--ink-2);font-family:inherit;font-weight:500;font-size:12px;line-height:1;cursor:pointer;
   transition:background-color .14s ease,color .14s ease,transform .1s ease-out
 }
 .stgv-step-btn:hover:not(:disabled){background:var(--stg-s3,rgba(25,24,22,.06));color:var(--ink-heading)}
@@ -836,6 +859,9 @@ html[data-stg-palette=classic] body[data-ds-dark-theme] .stgv-lightbox{
 .stgv-pill-ok{color:var(--ok-text)}
 .stgv-pill-warn{color:var(--warn-text)}
 .stgv-pill-danger{color:var(--danger-text)}
+.stgv-pill-muted{color:var(--ink-3);font-weight:500}
+.stgt-diagram ul.stgv-fallback-points{margin:4px 0 8px!important;padding:0 0 0 18px!important;display:flex;flex-direction:column;gap:3px}
+.stgt-diagram ul.stgv-fallback-points li{margin:0!important;font-size:13px;line-height:1.6;color:var(--ink)}
 
 .stgt-diagram ul.stgv-highlights,.stgv-lightbox ul.stgv-highlights{margin:8px 0 10px!important;padding:0!important;list-style:none!important;display:flex;flex-direction:column;gap:4px}
 .stgt-diagram ul.stgv-highlights li,.stgv-lightbox ul.stgv-highlights li{margin:0!important;font-size:12.5px;line-height:1.55;padding:5px 10px!important;border-radius:7px;background:var(--sheet);color:var(--ink)}
@@ -872,20 +898,21 @@ html[data-stg-palette=classic] body[data-ds-dark-theme] .stgv-lightbox{
 
 /* Lightbox modal — translucent scrim, scroll containment, interactive zoom */
 .stgv-lightbox{
-  padding:0;border:0;border-radius:16px;
+  padding:0;border:0;border-radius:18px;
   width:min(1040px,calc(100vw - 32px));max-height:calc(100vh - 40px);
   background:var(--paper);color:var(--ink);
-  box-shadow:var(--stg-popover-shadow,0 0 0 1px rgba(25,24,22,.08),0 24px 64px rgba(15,23,42,.24));
+  box-shadow:var(--stg-dialog-shadow,0 0 0 1px rgba(25,24,22,.08),0 24px 64px rgba(15,23,42,.24));
   overflow:hidden;font:inherit
 }
+.stgv-lightbox[open]{animation:stg-sheet var(--stg-dur-4,320ms) var(--stg-ease-out,ease-out) backwards}
 .stgv-lightbox:modal{overscroll-behavior:contain}
-.stgv-lightbox::backdrop{background:rgba(20,18,16,.48);backdrop-filter:blur(10px);overflow:hidden;overscroll-behavior:contain}
+.stgv-lightbox::backdrop{background:var(--stg-scrim,rgba(20,18,16,.48));backdrop-filter:blur(10px);overflow:hidden;overscroll-behavior:contain;animation:stg-scrim var(--stg-dur-3,220ms) var(--stg-ease-out,ease-out) backwards}
 .stgv-lightbox-shell{display:flex;flex-direction:column;max-height:calc(100vh - 40px)}
 .stgv-lightbox-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;background:var(--sheet);box-shadow:inset 0 -1px 0 var(--stg-hair-subtle,rgba(25,24,22,.06))}
 .stgv-lightbox-head h2{margin:0;min-width:0;font-size:15px;font-weight:600;letter-spacing:-.015em;color:var(--ink-heading);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stgv-lightbox-tools{display:inline-flex;align-items:center;gap:8px;flex-shrink:0}
 .stgv-zoom-controls{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:8px;background:var(--paper)}
-.stgv-zoom-btn,.stgv-zoom-readout{border:0;border-radius:6px;background:transparent;color:var(--ink-2);font:500 12px/1 inherit;cursor:pointer;height:24px;display:inline-grid;place-items:center;transition:background-color .14s,color .14s}
+.stgv-zoom-btn,.stgv-zoom-readout{border:0;border-radius:6px;background:transparent;color:var(--ink-2);font-family:inherit;font-weight:500;font-size:12px;line-height:1;cursor:pointer;height:24px;display:inline-grid;place-items:center;transition:background-color .14s,color .14s}
 .stgv-zoom-btn{width:24px;padding:0;font-size:14px}
 .stgv-zoom-readout{padding:0 7px;min-width:44px;font-variant-numeric:tabular-nums}
 .stgv-zoom-btn:hover:not(:disabled),.stgv-zoom-readout:hover{background:var(--stg-s3,rgba(25,24,22,.07));color:var(--ink-heading)}

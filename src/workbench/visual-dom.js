@@ -140,15 +140,17 @@ function openVisualLightbox(doc, data, { initialStep = 0, onStepSync = null } = 
 
   const body = doc.createElement('div');
   body.className = 'stgv-lightbox-body';
-  const summary = doc.createElement('p');
-  summary.className = 'stgv-lightbox-summary';
-  summary.textContent = data.summary;
-  body.append(summary);
+  if (data.summary) {
+    const summary = doc.createElement('p');
+    summary.className = 'stgv-lightbox-summary';
+    summary.textContent = data.summary;
+    body.append(summary);
+  }
 
   let takeawayEl = null;
   const prefix = `stgdvz${++uid}`;
   if (data.type === 'draw') {
-    const stage = buildStage(doc, data.svg, prefix, data.alt || data.summary, { expanded: true, getZoom: () => zoom, cleanups });
+    const stage = buildStage(doc, data.svg, prefix, data.alt || data.summary || data.title, { expanded: true, getZoom: () => zoom, cleanups });
     stages.push(stage);
     body.append(stage);
   } else if (data.type === 'walkthrough') {
@@ -162,7 +164,7 @@ function openVisualLightbox(doc, data, { initialStep = 0, onStepSync = null } = 
     const sayBody = doc.createElement('span');
     sayLine.append(sayBadge, sayBody);
 
-    const stage = buildStage(doc, data.svg, prefix, data.alt || data.summary, {
+    const stage = buildStage(doc, data.svg, prefix, data.alt || data.summary || data.title, {
       expanded: true,
       getStepIndex: () => idx,
       getZoom: () => zoom,
@@ -359,11 +361,20 @@ export function mountDocumentVisuals(host, visuals, { docPath = '', onBookmark =
       stepCounter.className = 'stgv-step-counter';
       stepCounter.textContent = `1 / ${data.items.length}`;
       titleRow.append(stepCounter);
+    } else if (data.type === 'fallback') {
+      const pill = doc.createElement('span');
+      pill.className = 'stgv-pill stgv-pill-muted';
+      pill.title = '这张图没能画出来，先按文字列出要点';
+      pill.textContent = '文字版';
+      titleRow.append(pill);
     }
 
-    const summary = doc.createElement('p');
-    summary.textContent = data.summary;
-    titleBlock.append(titleRow, summary);
+    titleBlock.append(titleRow);
+    if (data.summary) {
+      const summary = doc.createElement('p');
+      summary.textContent = data.summary;
+      titleBlock.append(summary);
+    }
     head.append(titleBlock);
 
     let currentStep = 0;
@@ -423,7 +434,7 @@ export function mountDocumentVisuals(host, visuals, { docPath = '', onBookmark =
     const prefix = `stgdv${++uid}`;
 
     if (data.type === 'draw') {
-      figure.append(buildStage(doc, data.svg, prefix, data.alt || data.summary, { onZoom: openZoom, cleanups }));
+      figure.append(buildStage(doc, data.svg, prefix, data.alt || data.summary || data.title, { onZoom: openZoom, cleanups }));
     } else if (data.type === 'walkthrough') {
       const total = data.steps.length;
       const sayLine = doc.createElement('p');
@@ -434,7 +445,7 @@ export function mountDocumentVisuals(host, visuals, { docPath = '', onBookmark =
       const sayBody = doc.createElement('span');
       sayLine.append(sayBadge, sayBody);
 
-      const stage = buildStage(doc, data.svg, prefix, data.alt || data.summary, {
+      const stage = buildStage(doc, data.svg, prefix, data.alt || data.summary || data.title, {
         onZoom: openZoom,
         getStepIndex: () => currentStep,
         cleanups,
@@ -583,6 +594,17 @@ export function mountDocumentVisuals(host, visuals, { docPath = '', onBookmark =
       table.append(thead, tbody);
       wrapTbl.append(table);
       figure.append(wrapTbl);
+    } else if (data.type === 'fallback') {
+      if (data.points?.length) {
+        const list = doc.createElement('ul');
+        list.className = 'stgv-fallback-points';
+        for (const point of data.points) {
+          const li = doc.createElement('li');
+          li.textContent = point;
+          list.append(li);
+        }
+        figure.append(list);
+      }
     } else if (data.type === 'bars' || data.type === 'steps') {
       const max = Math.max(1, ...data.items.map(item => item.value || 0));
       let idx = 0;

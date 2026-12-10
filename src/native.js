@@ -5,7 +5,8 @@ import { LearningJourney } from './workbench/LearningJourney.jsx';
 import { TeacherFrame, TeacherWelcome } from './workbench/TeacherFrame.jsx';
 import { TeacherSelection } from './workbench/TeacherSelection.jsx';
 import { TeachingVisuals } from './workbench/TeachingVisuals.jsx';
-import { maskTeachingVisualText } from './teaching-visual.js';
+import { VisualFence } from './workbench/VisualFence.jsx';
+import { maskStreamingTextNode } from './workbench/visual-text-mask.js';
 import { createMentorDraftMailbox } from './mentor-drafts.js';
 import { createLearningEntryPolicy } from './learning-layout.js';
 import { buildMentorDraft, createMentorCoordinator, insertMentorDraft } from './native-protocol.js';
@@ -41,7 +42,7 @@ function createReturnBus() {
 function retellPeekOf(document) {
   const raw = typeof document?.content === 'string' ? document.content : '';
   if (!raw.trim()) return '';
-  return raw.replace(/<!--stg-visual[\s\S]*?-->/g, '').trim().slice(0, 700);
+  return raw.replace(/<!--[ \t]*stg[-_ ]?visual\b[\s\S]*?-->/gi, '').trim().slice(0, 700);
 }
 
 const h = React.createElement, identity = value => value;
@@ -53,7 +54,7 @@ const PANEL = 'stg-learning', LAST_WORKSPACE = 'stg-learning.space.v2';
 const paneKey = id => `stg-learning.pane.v1:${id}`;
 function storage() { try { return globalThis.localStorage; } catch { return null; } }
 function rememberWorkspace(id) { try { storage()?.setItem(LAST_WORKSPACE, id); } catch { /* UI preference only. */ } }
-const NATIVE_CSS = `.stgt-conversation{height:100%;min-height:0;display:flex;flex:1;flex-direction:column}.stgt-restore-error{flex:none;display:flex;align-items:center;gap:8px;margin:0;padding:8px 12px;font-size:12px;line-height:1.5;color:var(--dsw-alias-state-error-primary,#b44)}.stgt-restore-error button{font:inherit;color:inherit;text-decoration:underline;border:0;background:transparent;cursor:pointer;padding:0}.stgw-native{height:100%;min-height:0;display:flex;flex-direction:column;color:var(--dsw-alias-label-primary,inherit)}.stgw-native-status{padding:16px;font-size:13px}.stgw-native-tools{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:4px 16px 8px}.stgw-native-return{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--dsw-alias-border-l3,#ddd);border-radius:8px;padding:6px 9px;background:transparent;color:inherit;font:12px system-ui;cursor:pointer}.stgw-native-return:focus-visible{outline:2px solid Highlight;outline-offset:2px}.stgw-native-handoff-note{font-size:11px;max-width:260px;line-height:1.5;color:var(--dsw-alias-label-secondary,inherit)}.stgw-native-handoff-note[role=alert]{color:var(--dsw-alias-state-error-primary,#b44)}@media(max-width:750px){.stgw-native-handoff-note{max-width:120px;font-size:10px}}`;
+const NATIVE_CSS = `.stgt-conversation{height:100%;min-height:0;display:flex;flex:1;flex-direction:column}.stgt-restore-error{flex:none;display:flex;align-items:center;gap:8px;margin:0;padding:8px 12px;font-size:12px;line-height:1.5;color:var(--dsw-alias-state-error-primary,#b44)}.stgt-restore-error button{font:inherit;color:inherit;text-decoration:underline;border:0;background:transparent;cursor:pointer;padding:0}.stgw-native{height:100%;min-height:0;display:flex;flex-direction:column;color:var(--dsw-alias-label-primary,inherit)}.stgw-native-status{padding:16px;font-size:13px}.stgw-native-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:4px 16px 8px}.stgw-native-return{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 12px 0 9px;border:0;border-radius:999px;background:transparent;box-shadow:inset 0 0 0 1px var(--dsw-alias-border-l3,#0000001f);color:var(--dsw-alias-label-secondary,inherit);font-family:inherit;font-size:12px;font-weight:500;line-height:1;cursor:pointer;transition:background-color .15s ease,color .15s ease,box-shadow .15s ease}.stgw-native-return:hover{background:var(--dsw-alias-interactive-bg-hover,#0000000a);color:var(--dsw-alias-label-primary,inherit)}.stgw-native-return:active{scale:.98}.stgw-native-return svg{width:15px;height:15px;color:#136f63}:is(html[data-theme=dark],html[data-app-theme=dark],body[data-ds-dark-theme],html[data-ds-dark-theme]) .stgw-native-return svg{color:#58c1af}html[data-stg-palette=classic] .stgw-native-return svg{color:currentColor}.stgw-native-return:focus-visible{outline:2px solid var(--dsw-focus-ring-color,Highlight);outline-offset:2px}@media(prefers-reduced-motion:reduce){.stgw-native-return{transition:none}.stgw-native-return:active{scale:none}}.stgw-native-handoff-note{font-size:11px;max-width:260px;line-height:1.5;color:var(--dsw-alias-label-secondary,inherit)}.stgw-native-handoff-note[role=alert]{color:var(--dsw-alias-state-error-primary,#b44)}@media(max-width:750px){.stgw-native-handoff-note{max-width:120px;font-size:10px}}`;
 function BookIcon() { return h('svg', { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, 'aria-hidden': true }, h('path', { d: 'M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1m0-14c3-2 6-2 9-1v14c-3-1-6-1-9 1V6Z' })); }
 
 function LearningSidebarPolicy({ wide, usePanelInfo, toggleSidebar, enterPolicy }) {
@@ -171,11 +172,7 @@ function TeacherConversation({ sessionId, useSession, useConversation, useSessio
     // DOM projection changes; the stored message text is untouched.
     const root = own.current;
     if (!streaming || !root || typeof MutationObserver === 'undefined') return;
-    const maskNode = node => {
-      if (!node.data.includes('<!--stg-visual') || node.parentElement?.closest('[contenteditable=true],textarea')) return;
-      const display = maskTeachingVisualText(node.data);
-      if (display !== node.data) node.data = display;
-    };
+    const maskNode = maskStreamingTextNode;
     const scan = target => {
       if (target.nodeType === 3) { maskNode(target); return; }
       const walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
@@ -666,6 +663,14 @@ export function applyNative(ctx, { renderDocumentEditor, onManageSessions } = {}
     order: 5,
     inject: () => ({ api, resolveWorkspaceId, onModelChange: workspaceId => modelsBus.emit(workspaceId) }),
   }, TeachingVisuals));
+  // Visuals a tutor wrapped in a code fence render as cards with the others, so
+  // the fence itself is hidden; json/mermaid only in learning (tutor) sessions.
+  ctx.slots.inject('conversation.chat.markdown.fence', () => ctx.slots.register({
+    name: 'conversation.chat.markdown.fence',
+    id: 'stg-visual-fence',
+    order: -10,
+    inject: sessionId => ({ isTutorSession: () => Boolean(resolveWorkspaceId(sessionId)) }),
+  }, VisualFence));
   const coordinator = createMentorCoordinator({
     api, getWorkspace: id => ctx.workspaces.list.getSnapshot().items?.find(row => row.workspaceId === id), getSessions: () => ctx.sessions.list.getSnapshot(),
     create: async options => {

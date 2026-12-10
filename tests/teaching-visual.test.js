@@ -15,7 +15,8 @@ test('diagram schema rejects missing explanations, invalid numeric scales and un
   assert.equal(validateTeachingVisual({ ...data, type: 'html' }), null);
   assert.equal(validateTeachingVisual({ ...data, items: Array(13).fill(data.items[0]) }), null);
   for (const value of [-1, Infinity, NaN, '1']) assert.equal(validateTeachingVisual({ ...data, type: 'bars', unit: '个', source: '示意数据', items: data.items.map(item => ({ ...item, value })) }), null);
-  assert.equal(validateTeachingVisual({ ...data, summary: '' }), null);
+  // A missing summary no longer throws the picture away; the card simply omits it.
+  assert.equal(validateTeachingVisual({ ...data, summary: '' }).summary, '');
   assert.deepEqual(extractTeachingVisuals('x'.repeat(200001) + wrap(data)), []);
 });
 test('unrecognized executable fields are discarded; numbers and labels remain plain data', () => {
@@ -44,15 +45,21 @@ test('draw, walkthrough and retell visual types validate safely and strip unsafe
   assert.equal(walkthrough.type, 'walkthrough');
   assert.equal(walkthrough.steps.length, 2);
 
-  // Walkthrough must contain valid data-step markers within 1..steps.length.
-  assert.equal(validateTeachingVisual({
+  // Step marks beyond the step list are clamped to the last step instead of losing the picture.
+  const clamped = validateTeachingVisual({
     version: 1, type: 'walkthrough', title: '越界步骤', summary: '非法步骤', alt: '测试',
     steps: [{ say: '一' }, { say: '二' }], svg: '<svg viewBox="0 0 300 100"><g data-step="5"><rect width="10" height="10"/></g></svg>',
-  }), null);
-  assert.equal(validateTeachingVisual({
+  });
+  assert.equal(clamped.type, 'walkthrough');
+  assert.match(clamped.svg, /data-step="2"/);
+  assert.doesNotMatch(clamped.svg, /data-step="5"/);
+  // Without any step marks the walkthrough still plays: one picture, captions step by step.
+  const captionsOnly = validateTeachingVisual({
     version: 1, type: 'walkthrough', title: '无步骤标记', summary: '缺少 data-step', alt: '测试',
     steps: [{ say: '一' }, { say: '二' }], svg: safeDrawSvg,
-  }), null);
+  });
+  assert.equal(captionsOnly.type, 'walkthrough');
+  assert.equal(captionsOnly.steps.length, 2);
 
   // Retell supports two-diagram refutation (yours + corrected) or single-diagram mastery confirmation.
   const retell = validateTeachingVisual({

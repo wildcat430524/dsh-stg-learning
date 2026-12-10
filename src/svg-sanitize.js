@@ -11,8 +11,12 @@
  */
 
 export const MAX_SVG_BYTES = 20_000;
+export const MAX_SVG_ASSET_BYTES = 2 * 1024 * 1024;
 
 const FORBIDDEN_TAG = /<\s*\/?\s*(?:script|style|image|foreignobject|a|iframe|object|embed|link|meta|handler|animate|set|animatetransform|animatemotion|discard)\b/i;
+const ASSET_FORBIDDEN_TAG = /<\s*\/?\s*(?:script|image|foreignobject|a|iframe|object|embed|link|meta|base|form|input|handler|animate|set|animatetransform|animatemotion|discard)\b/i;
+const FORBIDDEN_XML_CONSTRUCT = /<!(?:doctype|entity|\[cdata\[)|<\?xml-stylesheet\b/i;
+const UNSAFE_STYLE_RULE = /@import\b|expression\s*\(|behavior\s*:/i;
 const EVENT_ATTR = /\bon[a-z]{2,}\s*=/i;
 const DANGEROUS_PROTOCOL = /(?:javascript|vbscript|data)\s*:/i;
 const EXTERNAL_HREF = /\b(?:xlink:)?href\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
@@ -117,6 +121,47 @@ export function validateSafeSvg(raw, { maxBytes = MAX_SVG_BYTES, maxSteps = null
   }
 
   return { ok: true, svg, width: nums[2], height: nums[3], stepMarks, hasSay };
+}
+
+/**
+ * Pure-JS validation for standalone workspace `.svg` image files served via
+ * `/api/stg-learning/asset` (paired with `Content-Security-Policy: default-src 'none'; sandbox`
+ * and `X-Content-Type-Options: nosniff`). Allows ordinary XML declarations,
+ * comments, and local `<style>` rules while refusing scripts, event handlers,
+ * active tags, XXE/CDATA constructs, and external references.
+ */
+export function validateSafeSvgAsset(raw, { maxBytes = MAX_SVG_ASSET_BYTES } = {}) {
+  if (typeof raw !== 'string') return { ok: false, reason: 'SVG 必须是文本' };
+  if (!raw.trim() || utf8Bytes(raw) > maxBytes) return { ok: false, reason: 'SVG 为空或超过体积上限' };
+  const withoutBom = raw.replace(/^\uFEFF/, '');
+  if (FORBIDDEN_XML_CONSTRUCT.test(withoutBom)) return { ok: false, reason: 'SVG 不允许 DOCTYPE、ENTITY、CDATA 或外部样式表指令' };
+  // Strip well-formed XML comments after checking for unclosed comment openers.
+  const strippedComments = withoutBom.replace(/<!--[\s\S]*?-->/g, '');
+  if (strippedComments.includes('<!--') || strippedComments.includes('-->')) {
+    return { ok: false, reason: 'SVG 包含未闭合的注释' };
+  }
+  const body = strippedComments.replace(/^\s*(?:<\?xml\b[^?]*\?>\s*)?/i, '').trim();
+  if (!/^<svg[\s>]/i.test(body) || !/<\/svg>\s*$/i.test(body)) {
+    return { ok: false, reason: 'SVG 必须以完整的 <svg>…</svg> 包裹' };
+  }
+  // Reject trailing markup after an earlier closing </svg> or unstripped processing instructions.
+  if (/<\/svg>[\s\S]+<\/svg>/i.test(body) || /<\?/.test(body)) {
+    return { ok: false, reason: 'SVG 结构无效' };
+  }
+  if (ASSET_FORBIDDEN_TAG.test(body)) return { ok: false, reason: 'SVG 包含被禁止的标签' };
+  if (EVENT_ATTR.test(body)) return { ok: false, reason: 'SVG 不允许事件属性' };
+  if (DANGEROUS_PROTOCOL.test(body)) return { ok: false, reason: 'SVG 不允许脚本或数据协议' };
+  if (UNSAFE_STYLE_RULE.test(body)) return { ok: false, reason: 'SVG 样式包含不安全指令' };
+
+  for (const match of body.matchAll(EXTERNAL_HREF)) {
+    const value = (match[1] ?? match[2] ?? '').trim();
+    if (!value.startsWith('#')) return { ok: false, reason: 'SVG 引用仅允许图内 #id' };
+  }
+  for (const match of body.matchAll(URL_REF)) {
+    const value = (match[2] ?? '').trim();
+    if (!value.startsWith('#')) return { ok: false, reason: 'SVG 样式 url() 仅允许图内 #id' };
+  }
+  return { ok: true };
 }
 
 let hookedPurifiers = new WeakSet();

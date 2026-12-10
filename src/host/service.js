@@ -7,11 +7,12 @@ import progressTools from '../../vendor/stg/learning-progress.cjs';
 import answerRecords from '../../vendor/stg/answer-records.cjs';
 import { roundKey, roundToken } from '../round.js';
 import {
-  atomicWrite, bytesAt, DOCUMENT_LIMIT, ensureDirectory, fail, filesystemError,
+  atomicWrite, bytesAt, decodeUtf8, DOCUMENT_LIMIT, ensureDirectory, fail, filesystemError,
   hash, invalidPath, isDocument, posix, relativePath, resolvePath, serialized, textAt, treeAt,
 } from './files.js';
 import { readState, writeState } from './state.js';
 import { deleteMentalModel, readMentalModels, saveMentalModel } from './mental-models.js';
+import { MAX_SVG_ASSET_BYTES, validateSafeSvgAsset } from '../svg-sanitize.js';
 
 export { WorkbenchError } from './files.js';
 const { parseQuestions, appendAnswers } = stg;
@@ -361,7 +362,15 @@ export function createWorkbenchService({ resolveWorkspace, learningOnly = false 
     deleteModel: wrap(({ root }, request) => deleteMentalModel(root, request.id)),
     asset: wrap(async ({ root }, request) => {
       const relative = relativePath(request.path);
-      if (!/\.(?:png|jpe?g|gif|webp|avif)$/i.test(relative)) fail('UNSUPPORTED_ASSET', 415, '仅允许本地 PNG、JPEG、GIF、WebP 和 AVIF 图片。');
+      if (/\.svg$/i.test(relative)) {
+        const { bytes } = await bytesAt(root, relative, { limit: MAX_SVG_ASSET_BYTES });
+        let text;
+        try { text = decodeUtf8(bytes); } catch { fail('UNSUPPORTED_ASSET', 415, 'SVG 文件不是有效的 UTF-8 文本。'); }
+        const checked = validateSafeSvgAsset(text, { maxBytes: MAX_SVG_ASSET_BYTES });
+        if (!checked.ok) fail('UNSUPPORTED_ASSET', 415, checked.reason || 'SVG 文件未通过安全校验。');
+        return { bytes, mime: 'image/svg+xml; charset=utf-8' };
+      }
+      if (!/\.(?:png|jpe?g|gif|webp|avif)$/i.test(relative)) fail('UNSUPPORTED_ASSET', 415, '仅允许本地 PNG、JPEG、GIF、WebP、AVIF 和安全 SVG 图片。');
       const { bytes } = await bytesAt(root, relative, { limit: 20 * 1024 * 1024 });
       const mime = imageMime(bytes);
       const expected = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif' }[relative.split('.').at(-1).toLowerCase()];

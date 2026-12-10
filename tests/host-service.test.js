@@ -363,16 +363,38 @@ test('invalid UTF-8, oversized documents and unsupported files fail without chan
   await assert.rejects(service.save({ ...mutation(initial, { content: 'x' }), operationId: undefined }), errorCode('INVALID_OPERATION'));
 });
 
-test('raster assets require a matching extension and signature; SVG and disguised HTML never pass', async t => {
+test('local assets validate raster signatures and safe SVG while rejecting unsafe SVG and disguised HTML', async t => {
   const { service, write } = await fixture(t);
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6qN8AAAAASUVORK5CYII=', 'base64');
+  const safeSvg = '<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="200" height="80" viewBox="0 0 200 80">\n  <!-- 椭圆示意 -->\n  <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z"/></marker></defs>\n  <line x1="10" y1="40" x2="180" y2="40" stroke="#148a80" marker-end="url(#ar)"/>\n  <text x="100" y="25" text-anchor="middle">椭圆与双曲线</text>\n</svg>';
+  const styledSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 40"><style>.t{fill:#1f2d3d}</style><text class="t" x="10" y="25">ok</text></svg>';
   await write('assets/pixel.png', png);
+  await write('assets/diagram.svg', safeSvg);
+  await write('assets/styled.svg', styledSvg);
   await write('assets/fake.png', '<html><script>alert(1)</script></html>');
   await write('assets/mismatched.jpg', png);
-  await write('assets/vector.svg', '<svg onload="alert(1)"></svg>');
+  await write('assets/xss-event.svg', '<svg onload="alert(1)"></svg>');
+  await write('assets/xss-script.svg', '<svg viewBox="0 0 10 10"><script>alert(1)</script></svg>');
+  await write('assets/xss-foreign.svg', '<svg viewBox="0 0 10 10"><foreignObject><html></html></foreignObject></svg>');
+  await write('assets/xss-href.svg', '<svg viewBox="0 0 10 10"><use href="https://evil.example/a.svg#x"/></svg>');
+  await write('assets/xss-doctype.svg', '<!DOCTYPE svg [<!ENTITY x SYSTEM "file:///etc/passwd">]><svg viewBox="0 0 10 10"></svg>');
+  await write('assets/xss-import.svg', '<svg viewBox="0 0 10 10"><style>@import url(https://evil.example/a.css);</style></svg>');
+  await write('assets/html-as.svg', '<html><body>not svg</body></html>');
   const result = await service.asset({ workspaceId: 'registered', path: 'assets/pixel.png' });
   assert.equal(result.mime, 'image/png');
   assert.deepEqual(result.bytes, png);
-  for (const relative of ['assets/fake.png', 'assets/mismatched.jpg', 'assets/vector.svg']) await assert.rejects(service.asset({ workspaceId: 'registered', path: relative }), errorCode('UNSUPPORTED_ASSET'));
+  const svgResult = await service.asset({ workspaceId: 'registered', path: 'assets/diagram.svg' });
+  assert.equal(svgResult.mime, 'image/svg+xml; charset=utf-8');
+  assert.equal(svgResult.bytes.toString('utf8'), safeSvg);
+  const styledResult = await service.asset({ workspaceId: 'registered', path: 'assets/styled.svg' });
+  assert.equal(styledResult.mime, 'image/svg+xml; charset=utf-8');
+  for (const relative of [
+    'assets/fake.png', 'assets/mismatched.jpg', 'assets/xss-event.svg',
+    'assets/xss-script.svg', 'assets/xss-foreign.svg', 'assets/xss-href.svg',
+    'assets/xss-doctype.svg', 'assets/xss-import.svg', 'assets/html-as.svg',
+  ]) {
+    await assert.rejects(service.asset({ workspaceId: 'registered', path: relative }), errorCode('UNSUPPORTED_ASSET'), relative);
+  }
   await assert.rejects(service.asset({ workspaceId: 'registered', path: '../outside.png' }), errorCode('INVALID_PATH'));
+  await assert.rejects(service.asset({ workspaceId: 'registered', path: '../outside.svg' }), errorCode('INVALID_PATH'));
 });

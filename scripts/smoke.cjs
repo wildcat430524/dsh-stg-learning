@@ -49,11 +49,13 @@ app.whenReady().then(async()=>{
     const narrow=await w.webContents.capturePage(undefined,{stayAwake:true});await fs.writeFile(path.join(__dirname,'../artifacts/learning-narrow.png'),narrow.toPNG());
     w.setSize(1200,870);
     const captureStyle=await w.webContents.insertCSS('.stgl-page button,.stgl-card{transition:none!important}');
-    await evalJS("document.documentElement.style.setProperty('--dsw-alias-bg-base','#1b1e24');document.documentElement.style.setProperty('--dsw-alias-label-primary','#e4e8ee')");
-    assert.equal(await evalJS("getComputedStyle(document.querySelector('.stgl-card')).backgroundColor"),'rgb(27, 30, 36)');
+    // The session page shares the STG paper palette with the workbench and
+    // follows the host's dark theme attribute (warm dark sheet #181816).
+    await evalJS("document.documentElement.style.setProperty('--dsw-alias-bg-base','#1b1e24');document.documentElement.style.setProperty('--dsw-alias-label-primary','#e4e8ee');document.documentElement.dataset.theme='dark'");
+    assert.equal(await evalJS("getComputedStyle(document.querySelector('.stgl-card')).backgroundColor"),'rgb(24, 24, 22)');
     await evalJS("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))");
     await new Promise(r=>setTimeout(r,220));
-    assert.equal(await evalJS("getComputedStyle(document.querySelector('.stgl-heading-actions button')).backgroundColor"),'rgb(27, 30, 36)');
+    assert.equal(await evalJS("getComputedStyle(document.querySelector('.stgl-heading-actions button')).backgroundColor"),'rgb(33, 32, 29)');
     const dark=await w.webContents.capturePage(undefined,{stayAwake:true});await fs.writeFile(path.join(__dirname,'../artifacts/learning-dark.png'),dark.toPNG());
     await w.webContents.removeInsertedCSS(captureStyle);
     await evalJS("document.querySelector('[aria-controls=\"stgl-collab\"]').click()");

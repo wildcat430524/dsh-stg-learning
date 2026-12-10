@@ -7,6 +7,7 @@ import { createWorkbenchApi } from './api.js';
 import { createTeacherArchiveController } from './teacher-sessions.js';
 import { STG_PRESET } from './native-protocol.js';
 import { ArchiveConfirm, archiveConfirmCSS } from './workbench/ArchiveConfirm.jsx';
+import { motionCSS, tokensCSS } from './workbench/design-tokens.js';
 import { archiveFailureMessage, archiveTitle } from './session-archive.js';
 import 'katex/dist/katex.css';
 
@@ -145,7 +146,7 @@ export function LearningPanel({ services }) {
 export const inject = ['slots','sessions','workspaces','uiWorkspace','layout','remote','uiSession','conversation'];
 export function apply(ctx) {
   const handoff = applyNative(ctx,{renderDocumentEditor:props=><RichEditor {...props}/>,onManageSessions:()=>ctx.layout.selectPanel('stg-learning-sessions')});
-  ctx.effect(() => { const style=document.createElement('style');style.dataset.plugin='dsh-stg';style.textContent=css+archiveConfirmCSS;document.head.append(style);return()=>style.remove(); },'stg-learning: scoped styles');
+  ctx.effect(() => { const style=document.createElement('style');style.dataset.plugin='dsh-stg';style.textContent=tokensCSS+motionCSS+css+archiveConfirmCSS;document.head.append(style);return()=>style.remove(); },'stg-learning: scoped styles');
   const services={api:createWorkbenchApi(),sessions:ctx.sessions,workspaces:ctx.workspaces,uiWorkspace:ctx.uiWorkspace,layout:ctx.layout,remote:ctx.remote,archive:handoff.archive,restore:handoff.restore};
   ctx.slots.inject('main',()=>ctx.slots.register({name:'main',key:'stg-learning-sessions',inject:()=>({services})},LearningPanel));
 }
